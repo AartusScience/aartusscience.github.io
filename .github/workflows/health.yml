@@ -1,0 +1,24 @@
+name: ASRB health
+on:
+  push:
+    branches: [main, 'asrb-health-*']
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 11,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check local pages and archive
+        run: python3 scripts/asrb_health.py
+      - name: Check production and Daily Five
+        if: always() && github.event_name != 'pull_request'
+        run: python3 scripts/asrb_health.py --live
