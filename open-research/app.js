@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 function show(){
- const key=['archive','contacts','review'].includes(location.hash.slice(1))?location.hash.slice(1):'idea';
+ const key=['archive','contacts'].includes(location.hash.slice(1))?location.hash.slice(1):'idea';
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==key);
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  window.scrollTo(0,0);
@@ -40,9 +40,10 @@ function mail(title,body){
 }
 $('close').onclick=()=>$('preview').close();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('body').value);$('notice').textContent='Copied.'}catch{$('body').select();$('notice').textContent='Use your device’s Copy command.'}};
-for(const f of document.forms)f.onsubmit=e=>{
+const f=$('proposal');
+f.onsubmit=e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(f));
- mail(f.id==='proposal'?'ASRB idea · '+data.Title:'ASRB volunteer · '+data.Topic,Object.entries(data).map(([k,v])=>k+' — '+v).join('\n\n'));
+ mail('ASRB idea · '+data.Title,Object.entries(data).map(([k,v])=>k+' — '+v).join('\n\n'));
 };
 const storage='asrb.idea.v1';
 function historyList(){
