@@ -85,7 +85,29 @@ article{padding:60px 0 62px}article p{max-width:465px;font:1.125rem/1.55 Arial}
 #list .row[hidden]{display:none}
 @media(max-width:850px){.archive-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lookup{grid-column:1/-1}#list .row>small{display:block;text-align:left}#dates label{flex:1 1 135px}}
 @media(max-width:480px){.archive-controls{grid-template-columns:minmax(0,1fr);gap:10px}#pages{gap:8px}#pages button{padding:10px 7px}}
-</style></head><body>
+</style><style>
+#holiday-note[hidden]{display:none}
+#holiday-note{background:#fff6df;color:#142a42;border-bottom:1px solid #dfc58a}
+#holiday-note .message{width:min(88%,1260px);margin:auto;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:start;padding:16px 0}
+#holiday-note .snow{color:#936516;font:32px/1.1 Georgia,serif}
+#holiday-note strong{font: bold 22px/1.25 Georgia,serif;color:#674608}
+#holiday-note p{margin:4px 0;max-width:83ch;font:16px/1.45 Arial,sans-serif;color:inherit}
+#holiday-note .signature{font:italic 16px/1.4 Georgia,serif}
+#holiday-note button{width:44px;height:44px;color:#142a42;font:26px/1 Arial,sans-serif;border-radius:50%;background:transparent;border:1px solid #c9ac6c}
+#holiday-note button:hover{background:#f3e3bb}
+#holiday-note button:focus-visible{outline:3px solid #142a42;outline-offset:3px}
+@media(max-width:620px){
+#holiday-note .message{grid-template-columns:1fr auto;gap:0 8px;padding:12px 0 16px}
+#holiday-note .snow{display:none}
+#holiday-note strong{font-size:20px}
+#holiday-note strong:before{content:"❄ ";color:#936516}
+#holiday-note .copy{display:contents}
+#holiday-note strong{align-self:center}
+#holiday-note button{grid-column:2;grid-row:1}
+#holiday-note p,#holiday-note .signature{grid-column:1/-1}
+}
+</style>
+</head><body>
 <header><nav id="primary" aria-label="Main"><a href="/" class="identity" aria-label="ASRB home"><svg viewBox="-32 -30 64 60" fill="none" stroke="white" stroke-width="1.8"><ellipse rx="30" ry="10"/><ellipse rx="30" ry="10" transform="rotate(60)"/><ellipse rx="30" ry="10" transform="rotate(-60)"/><path fill="#ff493f" stroke="none" d="M0 -10 2 -3 10 -3 4 1 6 9 0 4 -6 9 -4 1 -10 -3 -2 -3Z"/></svg>ASRB</a>
  <div class="quick"><a href="/#archive">Research</a><a href="/explore">Explore</a><a href="/tools">Tools</a><a href="https://asrb.aartusscience.chatgpt.site/daily">Daily quiz</a></div>
  
@@ -95,6 +117,48 @@ article{padding:60px 0 62px}article p{max-width:465px;font:1.125rem/1.55 Arial}
  document.addEventListener('focusin',e=>{if(!menu.contains(e.target))menu.open=false})
  document.addEventListener('keydown',e=>{if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}})
  })()</script></header>
+<aside id="holiday-note" aria-labelledby="holiday-title" hidden>
+ <div class="message">
+  <span class="snow" aria-hidden="true">❄</span>
+  <div class="copy"><strong id="holiday-title"></strong>
+   <p></p><span class="signature">— Aartus, Founder of ASRB</span>
+  </div>
+  <button type="button" aria-label="Dismiss today's holiday greeting">×</button>
+ </div>
+</aside>
+<script>
+(()=>{
+ const note=document.getElementById('holiday-note')
+ const key='asrb.holiday.dismissed'
+ let dismissed='',timer
+ function refresh(){
+  clearTimeout(timer)
+  const now=new Date(),day=now.getDate(),year=now.getFullYear(),month=now.getMonth()
+  const today=[year,month+1,day].join('-')
+  const holiday=month===11&&(day===24||day===25)
+  let saved=''
+  if(holiday){try{saved=localStorage.getItem(key)}catch{}}
+  note.hidden=!holiday||dismissed===today||saved===today
+  if(!note.hidden){
+   note.dataset.day=today
+   note.querySelector('strong').textContent=day===24?'Merry Christmas Eve!':'Merry Christmas!'
+   note.querySelector('p').textContent=day===24?
+    "Whether you're celebrating, studying, working or simply exploring, we're glad you're here. Wishing you a peaceful evening wherever you are.":
+    "Wherever you are in the world, whatever you celebrate, thank you for being part of ASRB. May your day be filled with warmth, happiness and a little scientific curiosity."
+  }
+  timer=setTimeout(refresh,new Date(year,month,day+1)-now+100)
+ }
+ note.querySelector('button').onclick=()=>{
+  dismissed=note.dataset.day
+  try{localStorage.setItem(key,dismissed)}catch{}
+  note.hidden=true
+ }
+ window.addEventListener('pageshow',refresh)
+ window.addEventListener('storage',e=>{if(e.key===key)refresh()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+ refresh()
+})()
+</script>
 <main><article><figure aria-hidden=true><canvas width=1500 height=1026></canvas><img src=saturn.webp alt=""><svg viewBox="-475 -325 950 650" fill="none" stroke="#aac3dd" stroke-width=".8"><circle r="246" stroke-dasharray="3 6"/><ellipse rx="394" ry="183" transform="rotate(-23)" opacity=".65"/><path d="M0 -270V-223M0 223V270M-273 0H-223M223 0H273"/><g fill="#fb433a" stroke="none"><circle cx="0" cy="-246" r="5"/><circle cx="314" cy="-223" r="5"/><circle cx="-161" cy="186" r="5"/></g></svg></figure><div class=copy><div class=tag>Independent science project</div><h1>Aartus Scientific<br>Research Bureau</h1><p>Explore science questions, the evidence behind them and what we still don’t know.</p>
 <form id=find role=search action="/#archive"><input type=search id=term placeholder="Search topics or questions" aria-label="Search research briefs"><button>Search</button></form>
 <a class=browse href="#divisions">Browse by topic</a><a class=browse href="#archive">All research briefs</a></div></article></main>
