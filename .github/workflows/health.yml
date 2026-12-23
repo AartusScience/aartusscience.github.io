@@ -22,3 +22,9 @@ jobs:
       - name: Check production and Daily Five
         if: always() && github.event_name != 'pull_request'
         run: python3 scripts/asrb_health.py --live
+      - name: Test mobile and desktop layouts in Chrome
+        if: always() && github.event_name != 'schedule'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asrb-test"
+          "$RUNNER_TEMP/asrb-test/bin/pip" install --quiet playwright==1.51.0
+          "$RUNNER_TEMP/asrb-test/bin/python" scripts/asrb_browser.py

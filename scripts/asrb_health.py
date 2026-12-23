@@ -43,7 +43,10 @@ def local():
     locations = [x.text for x in ElementTree.parse('sitemap.xml').iterfind('.//{*}loc')]
     check(len(locations)==len(set(locations)), 'Duplicate sitemap URL')
     pages[Path('index.html')].refs.extend(locations)
+    listed = {url.rstrip('/') for url in locations}
     for path, doc in pages.items():
+        if (ROOT + str(path).removesuffix('index.html')).rstrip('/') in listed:
+            check(any(ref.startswith('mailto:asrb.inquiries@gmail.com?subject=ASRB%20bug') for ref in doc.refs), f'{path}: missing bug report link')
         base = ROOT + str(path)
         for ref in doc.refs:
             url = urlsplit(urljoin(base, ref))
@@ -105,7 +108,7 @@ def live():
             errors.add(f'{url}: {e}')
     try:
         payload = json.loads(fetch(QUIZ+'api/daily'))
-        print('Daily Five fields',list(payload.keys()))
+        print('Daily Five edition',payload.get('day'))
         items = payload.get('items',payload.get('questions',[]))
         check(isinstance(items,list) and len(items)==5,'Daily Five needs five questions')
         if now.hour>=5:
