@@ -7,24 +7,84 @@ on:
   schedule:
     - cron: '17 11,23 * * *'
   workflow_dispatch:
+    inputs:
+      approve_revert:
+        description: 'Optional. Paste the full current main SHA ONLY to approve undoing that public content commit.'
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   check:
+    outputs:
+      tree: ${{ steps.prepare.outputs.tree }}
+      changed: ${{ steps.prepare.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 3
+      - name: Prepare and test limited recovery
+        id: prepare
+        env:
+          REVERT: ${{ inputs.approve_revert }}
+        run: |
+          python3 scripts/test_recovery.py
+          python3 scripts/asrb_recover.py "$REVERT"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          if ! git diff --cached --quiet; then
+            git diff --cached --stat
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check local pages and archive
         run: python3 scripts/asrb_health.py
       - name: Check production and Daily Five
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.event_name != 'pull_request' && steps.prepare.outputs.changed != 'yes'
         run: python3 scripts/asrb_health.py --live
       - name: Test mobile and desktop layouts in Chrome
-        if: always() && github.event_name != 'schedule'
+        if: always() && (github.event_name != 'schedule' || steps.prepare.outputs.changed == 'yes')
         run: |
           python3 -m venv "$RUNNER_TEMP/asrb-test"
           "$RUNNER_TEMP/asrb-test/bin/pip" install --quiet playwright==1.51.0
           "$RUNNER_TEMP/asrb-test/bin/python" scripts/asrb_browser.py
+  publish-recovery:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.check.outputs.changed == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Reproduce the tested tree and publish without overwriting newer work
+        env:
+          TESTED_TREE: ${{ needs.check.outputs.tree }}
+          REVERT: ${{ inputs.approve_revert }}
+        run: |
+          python3 scripts/asrb_recover.py "$REVERT"
+          test "$(git write-tree)" = "$TESTED_TREE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$REVERT" ]; then
+            git commit -m "Approved rollback of $REVERT"
+          else
+            git commit -m 'Restore ASRB catalog metadata or missing image'
+          fi
+      - name: Push and request a Pages rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/main
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify published files and services
+        run: |
+          python3 scripts/verify_recovery.py
+          python3 scripts/asrb_health.py --live

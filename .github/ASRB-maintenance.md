@@ -10,3 +10,11 @@ Keep the Report a bug email link in each listed page footer. Use only the public
 * P3 — Cosmetic issue.
 
 For a regression, identify the last successful deployment, revert only the offending change on a new branch, run the checks, and verify Pages after merging. Preserve later research publications and unrelated edits. Daily Five is a separate deployment.
+
+## Recovery
+
+ASRB health checks prepare limited fixes on a temporary checkout. On main only, if anything changed and the local checks and Chrome tests passed, a separate job reproduces the exact tested tree, pushes a new commit and requests a Pages rebuild. Live checks run after the repair. Conflicting commits stop publication. Review any failed Actions run, including errors after a recovery push.
+
+Automatic edits are limited to missing sitemap entries for recognized public pages, numerical evidence catalog labels on Explore and Mysteries, and restoring a missing referenced saturn.webp from the immediately preceding commit. Treat intentional removals by updating references and canonical metadata. Never regenerate user data or quiz answers.
+
+To approve a rollback, review the latest main commit diff and its parent deployment first. In Actions, select ASRB health, Run workflow, main. Enter the current full 40-character SHA in approve_revert only to explicitly undo that entire single public content commit. Leave blank for routine checks. Merge commits, workflow and configuration changes require manual review. The revert is a new commit. Nothing rewrites history. Rollbacks can remove newly published pages, so confirm the complete diff. This is separate from the quiz host.
