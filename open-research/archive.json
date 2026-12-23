@@ -1,0 +1,3 @@
+[
+ {"id":"DEMO-01","example":true,"title":"Does cloud cover change afternoon pavement cooling?","topic":"Earth Sciences","status":"Untested","revisions":[{"date":"2026-12-23","idea":"Cloudier afternoons could produce faster cooling.","test":"Compare two afternoons at the same hour."},{"date":"2026-12-23","idea":"After clouds move in, dry pavement may cool faster than it does under clear skies at the same time of day.","test":"Compare 30-minute temperature changes at one site on multiple dry days with similar winds. A consistent lack of difference would challenge this idea."}],"comments":["Could rain or wind explain the change? The second version controls for both."] }
+]
