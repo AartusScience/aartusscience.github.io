@@ -18,10 +18,12 @@ with sync_playwright() as pw:
         assert page.locator('#list .row').count() > 0
         page.locator('#term').fill('ASRB-006')
         page.locator('#term').press('Enter')
-        assert 'ASRB-006' in page.locator('#list').inner_text()
+        assert page.locator('#list .row').count()==1
+        assert 'asrb-006-' in page.locator('#list .row').get_attribute('href')
+        assert page.locator('#list h3').is_visible()
         page.locator('#resetBriefs').click()
         page.locator('#order').select_option('old')
-        assert 'ASRB-001' in page.locator('#list .row').first.inner_text()
+        assert 'asrb-001-' in page.locator('#list .row').first.get_attribute('href')
         page.locator('#filter').select_option('0')
         assert page.locator('#list .row').count() > 0
         page.locator('#dates summary').click()
