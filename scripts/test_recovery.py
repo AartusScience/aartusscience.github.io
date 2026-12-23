@@ -12,6 +12,9 @@ with TemporaryDirectory() as tmp:
         repair.PUBLIC = ('explore','mysteries')
         repair.SITEMAP.write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
         link = '/research/asrb-001-example'
+        brief = Path(link.strip('/'))
+        brief.mkdir(parents=True)
+        (brief/'index.html').write_text(f'<link rel="canonical" href="{repair.ROOT}{brief}">')
         Path('index.html').write_text(f'<a href="{link}" class="row">Example</a><img src="saturn.webp">')
         for p in repair.CATALOG:
             p.parent.mkdir()
