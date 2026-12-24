@@ -1,0 +1,112 @@
+/* Shared, reversible localization. English remains the source of truth.
+   No visitor text, account data, or translation requests are sent to a model. */
+(()=>{'use strict';
+const key='asrb.language.v1', supported=['en','zh'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
+let active='en', chosen='en', dictionary=Object.create(null), generated=Object.create(null), epoch=0, dataPromise, panel, langButton, notice, pending=false;
+const originalText=new WeakMap(), originalAttrs=new WeakMap();
+const storage={get(){try{return localStorage.getItem(key)}catch{return null}},set(v){try{localStorage.setItem(key,v)}catch{}}};
+const skip='script,style,svg,canvas,pre,code,noscript,textarea,[contenteditable],[data-ald-skip]';
+const dynamic=[
+ [/^(\d+) briefs$/,m=>m[1]+' 篇简报'],
+ [/^(?:(\d+)–(\d+) of )?(\d+) research briefs?$/,m=>m[1]?m[1]+'–'+m[2]+' / 共 '+m[3]+' 篇研究简报':'共 '+m[3]+' 篇研究简报'],
+ [/^Page (\d+) of (\d+)$/,m=>'第 '+m[1]+' / '+m[2]+' 页'],
+ [/^(\d+) of 5 correct\. (Your points are saved\.|Guest round complete\.)$/,m=>'五问答对了 '+m[1]+' 问。'+(m[2]==='Your points are saved.'?'积分已保存。':'本次访客探索结束啦。')],
+ [/^(\d+) of 5 correct$/,m=>'五问答对了 '+m[1]+' 问'],
+ [/^(\d+) correct$/,m=>'答对 '+m[1]+' 问'],
+ [/^(\d+) pts$/,m=>m[1]+' 积分'],
+ [/^(\d+) \/ 100 points$/,m=>m[1]+' / 100 积分'],
+ [/^(\d+[\d,]*) points to$/,m=>'距离下一称号还差 '+m[1]+' 积分'],
+ [/^My profile · (.+)$/,m=>'我的探索记录 · '+lookup(m[1])],
+ [/^More in (.+)$/,m=>'更多'+lookup(m[1])+'内容'],
+ [/^Answer · (.+)$/,m=>'答案 · '+lookup(m[1])],
+ [/^You chose (.+)$/,m=>'你的选择：'+lookup(m[1])],
+ [/^(.+) ✓ Selected$/,m=>lookup(m[1])+' ✓ 已选择'],
+ [/^Source · (.+)$/,m=>'来源 · '+m[1]],
+ [/^((?:Practice · )?)(\d+) \/ 5 · (.+)$/,m=>(m[1]?'再次探索 · ':'')+m[2]+' / 5 · '+lookup(m[3])],
+ [/^Play (\d{4}-\d\d-\d\d)$/,m=>'探索 '+m[1]+' 的五问'],
+ [/^Progress toward (.+)$/,m=>'距离'+lookup(m[1])+'的进度'],
+ [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'修订 '+m[1]+' · '+(m[2]==='First publication'?'首次发布':'已更新')+' · AI 辅助整理，未经同行评审。']
+];
+function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of dynamic){const m=k.match(re);if(m)return fn(m)}return k;}
+function translate(s){if(active!=='zh')return s;const k=normalize(s);if(!k)return s;const tr=lookup(k);return tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]);}
+const eligible=el=>el&&!el.closest(skip);
+function applyText(node){
+ const p=node.parentElement;if(!eligible(p))return;
+ let rec=originalText.get(node);if(!rec||node.data!==rec.last){rec={source:node.data,last:node.data};originalText.set(node,rec);}
+ // Options without a value derive their submission value from their text. Preserve it.
+ if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&active==='zh'&&translate(rec.source)!==rec.source)p.value=p.text;
+ const result=translate(rec.source);rec.last=result;if(node.data!==result)node.data=result;
+}
+function applyAttrs(el){
+ if(!eligible(el))return;let rec=originalAttrs.get(el);if(!rec){rec={};originalAttrs.set(el,rec)}
+ for(const name of ['placeholder','aria-label','title','alt']){
+  if(!el.hasAttribute(name))continue;const v=el.getAttribute(name);
+  let x=rec[name];if(!x||x.last!==v)x=rec[name]={source:v,last:v};
+  const next=translate(x.source);x.last=next;if(v!==next)el.setAttribute(name,next);
+ }
+}
+function walk(root){if(root.nodeType===Node.TEXT_NODE){applyText(root);return;}if(root.nodeType!==Node.ELEMENT_NODE||!eligible(root))return;
+ applyAttrs(root);const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){if(n.nodeType===Node.ELEMENT_NODE&&n.matches(skip))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}});
+ for(let n; n=walker.nextNode();)n.nodeType===Node.TEXT_NODE?applyText(n):applyAttrs(n);
+}
+function refresh(){if(document.body)walk(document.body);const t=document.querySelector('title');if(t?.firstChild)applyText(t.firstChild);document.documentElement.lang=active==='zh'?'zh-Hans':'en';}
+async function getData(){if(!dataPromise)dataPromise=Promise.all([
+ fetch('/assets/ald/curated-zh.json',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('dictionary');return r.json()}),
+ fetch('/assets/ald/generated-zh.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+ ]).then(([a,b])=>{dictionary=a;generated=b.entries||{};}).catch(e=>{dataPromise=null;throw e});return dataPromise}
+const msg={
+ en:{heading:'Hello, curious explorer!',intro:'Curiosity speaks every language. Which one feels like home to you?',go:'Let’s explore!',later:'Maybe later',hint:'You can always change your language later.',close:'Close language selection',button:'Language',loading:'Loading language…',failed:'Could not load Chinese. Please try again. English remains available.'},
+ zh:{heading:'你好，充满好奇心的探索者！',intro:'好奇心没有语言的界限。你想用哪种语言开启探索之旅呢？',go:'一起去探索吧！',later:'稍后再选',hint:'随时都可以切换语言哦。',close:'关闭语言选择',button:'语言',loading:'正在加载语言…',failed:'中文暂时无法加载，请稍后再试。你仍然可以使用英文。'}
+};
+function make(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;}
+function renderPanel(){
+ const l=msg[chosen];panel.querySelector('h2').textContent=l.heading;panel.querySelector('.ald-intro').textContent=l.intro;
+ panel.querySelector('.ald-go').textContent=l.go;panel.querySelector('.ald-later').textContent=l.later;panel.querySelector('.ald-hint').textContent=l.hint;
+ panel.querySelector('.ald-close').setAttribute('aria-label',l.close);
+ panel.querySelectorAll('[data-language]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.language===chosen))});
+ panel.lang=chosen==='zh'?'zh-Hans':'en';
+}
+function updateControl(){document.querySelectorAll('[data-ald-zh-only]').forEach(el=>el.hidden=active!=='zh');langButton.querySelector('span').textContent=msg[active].button;langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言');
+ notice.hidden=active!=='zh';
+}
+function closePanel(remember=true,focus=false){panel.hidden=true;langButton.setAttribute('aria-expanded','false');if(remember&&!supported.includes(storage.get()))storage.set('dismissed');if(focus)langButton.focus();}
+function openPanel(focus=false){chosen=active;renderPanel();panel.hidden=false;langButton.setAttribute('aria-expanded','true');if(focus)panel.querySelector('[data-language="'+chosen+'"]').focus();}
+async function changeLanguage(lang,{persist=true,hide=true}={}){
+ if(!supported.includes(lang))return;const token=++epoch;const status=panel.querySelector('.ald-status');
+ if(lang==='zh'){status.textContent=msg[chosen].loading;try{await getData()}catch{if(token===epoch)status.textContent=msg[chosen].failed;return;}}
+ if(token!==epoch)return;active=lang;status.textContent='';if(persist)storage.set(lang);refresh();updateControl();if(hide)closePanel(false,true);
+ dispatchEvent(new CustomEvent('ald:languagechange',{detail:{language:active}}));
+}
+function init(){
+ const nav=document.querySelector('#primary')||document.querySelector('header nav');const header=document.querySelector('header');
+ langButton=make('button','','ald-switch');langButton.type='button';langButton.dataset.aldSkip='';
+ langButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Language</span>';
+ langButton.setAttribute('aria-expanded','false');langButton.setAttribute('aria-controls','ald-welcome');
+ if(nav)nav.append(langButton);else{const wrap=make('div','','ald-standalone');wrap.dataset.aldSkip='';wrap.append(langButton);header?header.after(wrap):document.body.prepend(wrap)}
+ panel=make('section','','ald-panel');panel.id='ald-welcome';panel.dataset.aldSkip='';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','ald-title');
+ panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
+ if(header)header.after(panel);else document.body.prepend(panel);
+ notice=make('aside','简体中文 · 部分内容由 ALD 辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。','ald-translation-note');notice.dataset.aldSkip='';notice.lang='zh-Hans';notice.hidden=true;
+ if(location.pathname.replace(/\/$/,'')==='/daily')notice.textContent+=' 每日五问的解析暂时可能保留英文。';
+ panel.after(notice);
+ langButton.onclick=()=>panel.hidden?openPanel(true):closePanel(true,true);
+ panel.querySelector('.ald-close').onclick=panel.querySelector('.ald-later').onclick=()=>closePanel(true,true);
+ panel.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{chosen=b.dataset.language;renderPanel()});
+ panel.querySelector('.ald-go').onclick=()=>changeLanguage(chosen);
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePanel(true,true)}});
+ updateControl();const saved=storage.get();
+ if(saved==='zh')changeLanguage('zh',{persist:false,hide:false});
+ else if(saved!=='en'&&saved!=='dismissed')openPanel();
+ const observer=new MutationObserver(records=>{
+  if(active!=='zh')return;for(const r of records){
+   if(r.type==='characterData')applyText(r.target);
+   else if(r.type==='attributes')applyAttrs(r.target);
+   else for(const n of r.addedNodes)walk(n);
+  }
+ });
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});
+ addEventListener('storage',e=>{if(e.key===key&&supported.includes(e.newValue)&&e.newValue!==active)changeLanguage(e.newValue,{persist:false,hide:false})});
+}
+window.ALD={get active(){return active},t:translate,normalize};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

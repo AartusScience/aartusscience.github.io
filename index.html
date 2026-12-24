@@ -107,7 +107,7 @@ article{padding:60px 0 62px}article p{max-width:465px;font:1.125rem/1.55 Arial}
 #holiday-note p,#holiday-note .signature{grid-column:1/-1}
 }
 </style>
-</head><body>
+<link rel="stylesheet" href="/assets/ald/ald.css"><script src="/assets/ald/ald.js" defer></script></head><body>
 <header><nav id="primary" aria-label="Main"><a href="/" class="identity" aria-label="ASRB home"><svg viewBox="-32 -30 64 60" fill="none" stroke="white" stroke-width="1.8"><ellipse rx="30" ry="10"/><ellipse rx="30" ry="10" transform="rotate(60)"/><ellipse rx="30" ry="10" transform="rotate(-60)"/><path fill="#ff493f" stroke="none" d="M0 -10 2 -3 10 -3 4 1 6 9 0 4 -6 9 -4 1 -10 -3 -2 -3Z"/></svg>ASRB</a>
  <div class="quick"><a href="/#archive">Research</a><a href="/explore">Explore</a><a href="/tools">Tools</a><a href="/daily/">Daily quiz</a></div>
  
@@ -187,7 +187,7 @@ const order=$('#order'),since=$('#since'),until=$('#until'),reset=$('#resetBrief
 const size=20
 let page=1
 function normalize(s){
- return s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+ return s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9\p{Script=Han}]+/gu,' ').trim()
 }
 const synonyms=[
  ['black hole','black holes','bh','smbh','smbhs','blackhole','blackholes'],
@@ -220,9 +220,13 @@ const entries=papers.map(([topic,title,a,b,c,source],j)=>{
  const heading=normalize(title),key=normalize(['ASRB-'+num,'ASRB'+num,divisions[topic],termsById[num]||''].join(' '))
  const body=normalize([a,b,c,source].join(' ')),all=[heading,key,body].join(' ')
  const extra=synonyms.filter(group=>group.some(t=>has(all,t))).flat().join(' ')
- return {row,topic,date,heading,key,body,extra,num:+num}
+ return {row,topic,date,heading,key,body,extra,title,num:+num}
 })
 function score(item,phrase,words){
+ if(/[\p{Script=Han}]/u.test(phrase)){
+  const local=normalize([window.ALD?.t(item.title),window.ALD?.t(divisions[item.topic])].filter(Boolean).join(' '))
+  return words.every(word=>local.includes(word))?(local.includes(phrase)?100:10):-1
+ }
  let rank=item.heading.includes(phrase)?100:has(item.key,phrase)?45:0
  if(phrase.endsWith('s')&&item.heading.includes(phrase.slice(0,-1)))rank+=65
  for(const word of words){

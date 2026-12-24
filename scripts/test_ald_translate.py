@@ -1,0 +1,17 @@
+"""Unit checks for source extraction, data allowlisting, validation and terminology."""
+import json, tempfile
+from pathlib import Path
+from ald_translate import Extract, validate, norm, candidates, ASSETS
+p=Extract()
+p.feed('<html><head><title>Page title</title><style>Ignore me</style></head><body><h1>Daily Five</h1><script>SECRET</script><p>Test &amp; learn</p><input placeholder="Search topics"><textarea>private draft</textarea><svg><text>not translated</text></svg></body></html>')
+assert 'Daily Five' in p.text and 'Test & learn' in p.text and 'Search topics' in p.text
+assert all(x not in p.text for x in ['SECRET','Ignore me','private draft','not translated'])
+assert validate('299,792,458 m/s','299,792,458 米/秒',{})
+assert not validate('299,792,458 m/s','299,792,459 米/秒',{})
+assert not validate('Hello {name}','你好',{})
+assert validate('Hello {name}','你好，{name}',{})
+assert not validate('event horizon','事件边界',{'event horizon':'事件视界'})
+assert validate('event horizon','事件视界',{'event horizon':'事件视界'})
+assert not validate('Science','<b>科学</b>',{})
+assert not validate('Science','Science',{})
+print('ALD extraction and validation unit checks passed')

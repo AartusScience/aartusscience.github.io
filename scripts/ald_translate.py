@@ -1,0 +1,138 @@
+"""ALD independent translation. Only public repository text and public quiz GETs.
+Run with --plan first; no model or network inference is invoked in planning.
+Machine translations remain labeled, and nonvalidated entries retain English.
+"""
+from argparse import ArgumentParser
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from datetime import datetime
+import json, re, sys, time, os
+
+ROOT=Path(__file__).resolve().parents[1]
+ASSETS=ROOT/'assets/ald'
+API='https://asrb.aartusscience.chatgpt.site/api/daily'
+SKIP={'script','style','svg','canvas','pre','code','noscript','textarea'}
+VOID={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+def norm(s): return ' '.join(s.split())
+def readable(s):
+    return bool(re.search('[A-Za-z]{2,}',s)) and 2<=len(s)<=3500 and not re.fullmatch(r'(?:ASRB[- ]?\d*[A-Z]?|https?://\S+|\S+@\S+|[A-Z]{2,8})',s)
+class Extract(HTMLParser):
+    def __init__(self):super().__init__(convert_charrefs=True);self.stack=[];self.text=[]
+    def add(self,s): 
+        s=norm(s)
+        if readable(s):self.text.append(s)
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag not in VOID:self.stack.append(tag)
+        if not any(x in SKIP for x in self.stack):
+            for name in ('placeholder','aria-label','title','alt'):
+                if a.get(name):self.add(a[name])
+    def handle_startendtag(self,tag,attrs):
+        self.handle_starttag(tag,attrs);self.handle_endtag(tag)
+    def handle_endtag(self,tag):
+        if tag in self.stack:
+            index=len(self.stack)-1-self.stack[::-1].index(tag);del self.stack[index:]
+    def handle_data(self,d):
+        if not any(x in SKIP for x in self.stack):self.add(d)
+
+def load(path):return json.loads(path.read_text())
+def extract(path):
+    p=Extract();p.feed(path.read_text());return p.text
+def read_quiz(query=''):
+    # Anonymous, read-only request; never cookies, account tokens, progress or POST.
+    req=Request(API+query,headers={'Accept':'application/json','User-Agent':'ASRB-ALD/1.0','Origin':'https://aartusscience.org'})
+    with urlopen(req,timeout=18) as resp:
+        if resp.status!=200:raise ValueError('quiz HTTP failure')
+        return json.load(resp)
+
+def quiz_strings(max_days):
+    out=[]
+    try:
+        today=read_quiz()
+        editions=[today]
+        if max_days>1:
+            archive=read_quiz('?archive')
+            dates=sorted(set(d for d in archive.get('dates',[]) if isinstance(d,str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}',d)),reverse=True)
+            for day in [d for d in dates if d!=today.get('day')][:max_days-1]:
+                try:
+                    payload=read_quiz('?'+urlencode({'day':day}))
+                    if payload.get('day')==day:editions.append(payload)
+                except Exception: print('Archive edition unavailable; leaving original English',day)
+        for payload in editions:
+            items=payload.get('items')
+            if not isinstance(items,list) or len(items)!=5:continue
+            for item in items:
+                # Allowlist only. Never save, print or translate answer keys/explanations,
+                # session identifiers, user/account data, or a scored response.
+                if not isinstance(item,dict):continue
+                opts=item.get('options')
+                if not isinstance(opts,list) or len(opts)!=4 or not all(isinstance(x,str) for x in opts):continue
+                for s in [item.get('topic'),item.get('question'),*opts]:
+                    if isinstance(s,str) and readable(norm(s)):out.append(norm(s))
+    except Exception as e:print('Public Daily Five GET unavailable; will retry a later run:',type(e).__name__)
+    return out
+
+def candidates(max_days,quiz_fixture=None):
+    items=[]
+    if quiz_fixture:
+        j=load(Path(quiz_fixture))
+        for q in j['items']:
+            for s in [q['topic'],q['question'],*q['options']]:
+                if readable(norm(s)):items.append(norm(s))
+    else:items+=quiz_strings(max_days)
+    # prioritize the daily game, homepage, and article body; then other activities.
+    pages=[ROOT/'index.html',ROOT/'daily/index.html',*sorted((ROOT/'research').glob('*/index.html'),reverse=True)]
+    pages += sorted(p for p in ROOT.rglob('*.html') if p not in pages and not any(x.startswith('.') for x in p.relative_to(ROOT).parts))
+    for p in pages:items+=extract(p)
+    return list(dict.fromkeys(items))
+
+def numbers(s):return re.findall(r'(?<![A-Za-z])[-+]?\d+(?:[.,]\d+)*',s)
+def placeholders(s):return sorted(re.findall(r'\{[^{}]+\}|%[sd]|\$\{[^{}]+\}',s))
+def validate(src,output,glossary):
+    val=output.strip()
+    if not val or not re.search(r'[\u3400-\u9fff]',val) or len(val)>max(80,len(src)*3):return False
+    if '<' in val or '>' in val or '```' in val or '[Source Text]' in val or '翻译任务' in val:return False
+    if sorted(numbers(src))!=sorted(numbers(val)):return False
+    if placeholders(src)!=placeholders(val):return False
+    for en,z in glossary.items():
+        # Terminology matching whole English words; singular/plural handled separately.
+        if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I) and z not in val:return False
+    return True
+
+def main():
+    p=ArgumentParser();p.add_argument('--plan',action='store_true');p.add_argument('--model');p.add_argument('--limit',type=int,default=120);p.add_argument('--archive-days',type=int,default=4);p.add_argument('--quiz-fixture');p.add_argument('--plan-file',default='/tmp/ald-plan.json');p.add_argument('--threads',type=int,default=4);a=p.parse_args()
+    curated=load(ASSETS/'curated-zh.json'); data=load(ASSETS/'generated-zh.json')
+    entries=data['entries'];glossary=load(ASSETS/'science-glossary.json')
+    if a.plan:
+        todo=[s for s in candidates(a.archive_days,a.quiz_fixture) if s not in curated and s not in entries]
+        Path(a.plan_file).write_text(json.dumps(todo,ensure_ascii=False))
+        print(f'ALD: {len(todo)} missing public strings; {len(entries)} machine translated; {len(curated)} curated')
+        return
+    if not a.model:raise SystemExit('--model is required for generation')
+    from llama_cpp import Llama
+    todo=load(Path(a.plan_file))
+    # Rotate repeatedly rejected entries to the back. A changed source string receives a new key.
+    rejected=set(data.get('retry',[]));todo=sorted(todo,key=lambda s:s in rejected)[:a.limit]
+    if not todo:return
+    llm=Llama(model_path=a.model,n_ctx=4096,n_threads=a.threads,n_threads_batch=a.threads,n_gpu_layers=0,verbose=False)
+    start=time.monotonic();good=0;bad=[]
+    for src in todo:
+        refs=[f'{en} = {zh}' for en,zh in glossary.items() if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I)]
+        prompt='Translate the following text into Simplified Chinese. Only output the translation. Translation style: natural, welcoming, scientifically precise, not like schoolwork. Keep numbers, equations, names and placeholders unchanged.'
+        if refs:prompt+=' Terminology: '+'; '.join(refs)+'.'
+        prompt+='\n'+src
+        try:
+            result=llm.create_chat_completion(messages=[{'role':'user','content':prompt}],temperature=0.0,max_tokens=min(1024,max(100,len(src)*2)))
+            c=result['choices'][0];val=c['message']['content'].strip()
+            if c['finish_reason']=='stop' and validate(src,val,glossary):
+                entries[src]=val;rejected.discard(src);good+=1
+            else:bad.append(src);rejected.add(src)
+        except Exception as e:bad.append(src);rejected.add(src);print('Skipped one string:',type(e).__name__)
+        if (good+len(bad))%20==0:print(f'ALD processed {good+len(bad)}: accepted {good}, held {len(bad)}',flush=True)
+    data.update(version=1,entries=dict(sorted(entries.items())),retry=sorted(rejected))
+    output=ASSETS/'generated-zh.json';temp=output.with_suffix('.tmp')
+    temp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n');temp.replace(output)
+    print(f'ALD accepted {good}, held {len(bad)} for later review in {time.monotonic()-start:.1f}s. Total: {len(entries)}')
+if __name__=='__main__':main()
