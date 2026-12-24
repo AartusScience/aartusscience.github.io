@@ -67,8 +67,8 @@ def local():
     papers, urls = map(json.loads,data.groups())
     rows = re.findall(r'<a href="(/research/[^"]+)" class="row">(.*?)</a>',home,re.S)
     check(len(rows)==len(papers)==len(urls)==len(set(urls))>0,'Duplicate or missing archive entries')
-    visible = dict(rows)
-    check(set(visible)==set(urls),'Archive rows differ from search index')
+    visible = {u.rstrip('/'):row for u,row in rows}
+    check(set(visible)=={u.rstrip('/') for u in urls},'Archive rows differ from search index')
     ids, titles = set(), set()
     for paper, url in zip(papers,urls):
         title = re.sub(r'\W+', '',paper[1].casefold())
@@ -76,7 +76,7 @@ def local():
         check(number not in ids and title not in titles, 'Duplicate brief: '+url)
         ids.add(number)
         titles.add(title)
-        check(ROOT.rstrip('/')+url in locations,'Missing from sitemap: '+url)
+        check((ROOT.rstrip('/')+url).rstrip('/') in listed,'Missing from sitemap: '+url)
         path = Path(url.strip('/'))/'index.html'
         if path not in pages:
             errors.add('Missing brief: '+url)
@@ -84,7 +84,7 @@ def local():
         try:
             stamp = date.fromisoformat(re.search(r'"datePublished"\s*:\s*"([^"]+)"',path.read_text())[1])
             check(stamp<=now.date(),'Future publication: '+url)
-            row = unescape(visible.get(url,''))
+            row = unescape(visible.get(url.rstrip('/'),''))
             check(stamp.strftime('%-d %b %Y') in row or stamp.strftime('%d %b %Y') in row or stamp.isoformat() in row,'Archive date mismatch: '+url)
         except (ValueError,TypeError):
             errors.add('Missing or invalid publication date: '+url)

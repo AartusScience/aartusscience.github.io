@@ -29,3 +29,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not install(root)
     assert 'New scientific discovery test.' in extract(dest)
 print('ALD new-page automatic installation is exact and idempotent')
+
+from ald_translate import format_date
+assert format_date('24 Dec 2026')=='2026年12月24日'
+assert format_date('invalid date') is None
+assert not validate('cosmic inflation','通货膨胀',{'inflation':'暴胀'})
+assert not validate('unseen mass','可见质量',{'unseen mass':'不可见'})
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    page=root/'minimal.html'
+    source='<!doctype html><html lang=en><meta charset=utf-8><title>Science</title><style>body{color:black}</style><header>Welcome</header>'
+    page.write_text(source)
+    assert install(root)==[page] and not install(root)
+    assert page.read_text().replace(CSS+JS,'')==source

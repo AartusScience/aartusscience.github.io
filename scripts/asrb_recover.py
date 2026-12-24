@@ -13,10 +13,10 @@ PUBLIC = ('', 'founder', 'explore', 'frontier', 'history', 'mysteries',
 
 def plan():
     home = Path('index.html').read_text()
-    entries = re.findall(r'<a href="(/research/asrb-\d+-[a-z0-9-]+)" class="row">', home)
+    entries = re.findall(r'<a href="(/research/asrb-\d+-[a-z0-9-]+)/?" class="row">', home)
     if not entries or len(set(entries)) != len(entries):
         raise ValueError('Archive missing or ambiguous')
-    topics = re.findall(r'<h2><a href="(/research/asrb-\d+-[a-z0-9-]+)"', CATALOG[1].read_text())
+    topics = re.findall(r'<h2><a href="(/research/asrb-\d+-[a-z0-9-]+)/?"', CATALOG[1].read_text())
     if not topics or len(set(topics)) != len(topics) or not set(topics) <= set(entries):
         raise ValueError('Check the evidence catalog before updating counts')
     changes = {}
@@ -31,19 +31,20 @@ def plan():
     root = ET.fromstring(xml)
     if root.tag != '{http://www.sitemaps.org/schemas/sitemap/0.9}urlset' or xml.count('</urlset>') != 1:
         raise ValueError('Unknown sitemap format')
-    known = {e.text for e in root.iterfind('.//{*}loc')}
+    known = {e.text.rstrip('/') for e in root.iterfind('.//{*}loc')}
     expected = set(PUBLIC) | {link[1:] for link in entries}
     expected.update(p.parent.as_posix() for p in Path('tools').glob('*/index.html')
                     if re.fullmatch(r'[a-z0-9-]+', p.parent.name))
     additions = []
     for slug in sorted(expected):
         url = ROOT + slug
-        if url in known:
+        if url.rstrip('/') in known:
             continue
         page = (Path(slug)/'index.html').read_text()
-        if re.search(r'noindex',page,re.I) or not re.search(
-                r'<link rel="?canonical"? href="'+re.escape(url)+r'"',page):
+        canonical=re.search(r'<link rel="?canonical"? href="('+re.escape(url.rstrip('/'))+r'/?)"',page)
+        if re.search(r'noindex',page,re.I) or not canonical:
             continue
+        url=canonical.group(1)
         additions.append('<url><loc>'+url+'</loc></url>')
     if additions:
         changes[SITEMAP] = xml.replace('</urlset>', ''.join(additions)+'</urlset>')

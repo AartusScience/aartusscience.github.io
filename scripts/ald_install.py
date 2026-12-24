@@ -20,7 +20,11 @@ def install(root=ROOT):
         if not re.search(r'<script\b[^>]*src=["\']/assets/ald/ald\.js["\']',text,re.I):additions+=JS
         if not additions:continue
         revised,n=re.subn(r'</head\s*>',lambda m:additions+m.group(0),text,count=1,flags=re.I)
-        if n!=1:raise ValueError(f'No closing head in {p.relative_to(root)}; no automatic edit')
+        if n!=1:
+            # HTML allows an implicit head. Put the loader after the title, as
+            # the site's original minimal pages do, preserving every other byte.
+            revised,n=re.subn(r'</title\s*>',lambda m:m.group(0)+additions,text,count=1,flags=re.I)
+        if n!=1:raise ValueError(f'No head or title in {p.relative_to(root)}; no automatic edit')
         temp=p.with_suffix('.aldtmp')
         temp.write_bytes(revised.encode('utf-8'))
         temp.replace(p);changed.append(p)

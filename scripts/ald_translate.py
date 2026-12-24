@@ -102,7 +102,16 @@ def validate(src,output,glossary):
         if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I) and z not in val:return False
     return True
 
+MONTHS={m:i for i,m in enumerate(('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'),1)}
+def format_date(src):
+    m=re.fullmatch(r'(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})',src)
+    if m and m[2] in MONTHS:
+        return f'{m[3]}年{MONTHS[m[2]]}月{int(m[1])}日'
+    return None
+
 def translate_one(llm,src,glossary):
+    date=format_date(src)
+    if date:return date
     refs=[f'{en} = {zh}' for en,zh in glossary.items() if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I)]
     prompt='Translate the following English text into natural Simplified Chinese for a welcoming science website. Return ONLY the translation. Preserve scientific meaning, negation, uncertainty, names, formulas, and every number. Do not add information. Natural Chinese, not schoolwork.'
     if refs:prompt+=' Terminology: '+'; '.join(refs)+'.'
