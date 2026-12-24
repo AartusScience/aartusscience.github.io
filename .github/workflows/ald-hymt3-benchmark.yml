@@ -1,0 +1,86 @@
+name: ALD isolated Hy-MT3 benchmark
+on:
+  push:
+    branches: [ald-hymt3-benchmark-20261224]
+    paths: ['.github/workflows/ald-hymt3-benchmark.yml']
+permissions: {}
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run local CPU translation benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ald-benchmark"
+          cd "$RUNNER_TEMP/ald-benchmark"
+          python -m venv venv
+          venv/bin/pip install --disable-pip-version-check llama-cpp-python==0.3.38 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          curl --fail --location --retry 2 --max-time 600 --output model.gguf 'https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf'
+          cat > model.sha256 <<'ALD_HASH'
+          bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942  model.gguf
+          ALD_HASH
+          sha256sum -c model.sha256
+          cat > benchmark.py <<'ALD_PYTHON'
+          import argparse, json, os, platform, resource, statistics, time
+          from pathlib import Path
+          from llama_cpp import Llama
+          p=argparse.ArgumentParser()
+          p.add_argument('--model',default='model.gguf')
+          p.add_argument('--cases',default='cases.json')
+          p.add_argument('--output',default='results.json')
+          p.add_argument('--threads',type=int,default=min(4,os.cpu_count() or 1))
+          a=p.parse_args()
+          cases=json.loads(Path(a.cases).read_text())
+          start=time.perf_counter()
+          llm=Llama(model_path=a.model,n_ctx=2048,n_threads=a.threads,n_threads_batch=a.threads,n_gpu_layers=0,verbose=False)
+          load_seconds=time.perf_counter()-start
+          print('Model loaded',round(load_seconds,2),flush=True)
+          meta={'model':'Tencent Hy-MT3 1.8B Q4_K_M','threads':a.threads,'cpu_count':os.cpu_count(),'platform':platform.platform(),'model_size_bytes':Path(a.model).stat().st_size,'load_seconds':load_seconds,'cases':[]}
+          def save():
+              meta['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+              meta['total_seconds']=time.perf_counter()-start
+              if meta['cases']:
+                  meta['median_case_seconds']=statistics.median(x['seconds'] for x in meta['cases'])
+              Path(a.output).write_text(json.dumps(meta,ensure_ascii=False,indent=2))
+          for c in cases:
+              # Personalization format adapted from the model publisher's documented translation prompts.
+              prompt=f"""Translate the following text into Simplified Chinese. Only output the translation. Translation style: natural and clear for a science website; {c['style']}:
+          {c['source']}"""
+              begin=time.perf_counter()
+              out=llm.create_chat_completion(messages=[{'role':'user','content':prompt}],temperature=0.0,max_tokens=384)
+              elapsed=time.perf_counter()-begin
+              item={**c,'translation':out['choices'][0]['message']['content'],'finish_reason':out['choices'][0]['finish_reason'],'seconds':round(elapsed,3),'usage':out.get('usage',{})}
+              meta['cases'].append(item);save()
+              print(f"{c['id']}: {elapsed:.2f}s {item['translation']}",flush=True)
+          ALD_PYTHON
+          cat > cases.json <<'ALD_CASES'
+          [
+          {"id":1,"category":"Interface","source":"Daily Five","style":"Short, memorable name for a daily five-question science quiz."},
+          {"id":2,"category":"Interface","source":"Research Archive","style":"Concise scientific website navigation label."},
+          {"id":3,"category":"Interface","source":"What-If Experiments","style":"Inviting, natural science exploration section title."},
+          {"id":4,"category":"Interface","source":"Browse by topic","style":"Natural, concise website navigation."},
+          {"id":5,"category":"Greeting","source":"Welcome back! Ready to discover something new about the universe today?","style":"Warm, natural, welcoming, no exaggerated enthusiasm."},
+          {"id":6,"category":"Greeting","source":"Whether you celebrate Christmas or not, we wish you a peaceful and joyful holiday season.","style":"Warm and inclusive holiday greeting."},
+          {"id":7,"category":"Greeting","source":"Take your time. There's always something new to discover whenever you return.","style":"Friendly, encouraging and never pressuring the reader."},
+          {"id":8,"category":"Mission","source":"Interesting enough to return to. Reliable enough to trust. Warm enough to feel welcome.","style":"Memorable, polished founding motto."},
+          {"id":9,"category":"Mission","source":"We welcome sincere scientific questions, even when they begin with an incorrect assumption.","style":"Respectful and accessible."},
+          {"id":10,"category":"Physics","source":"The event horizon is a boundary beyond which signals cannot escape to distant observers. It is not a physical surface.","style":"Clear and scientifically precise popular science."},
+          {"id":11,"category":"Physics","source":"Hawking radiation is a theoretical prediction. It has not been directly observed from an astrophysical black hole.","style":"Clear, preserve uncertainty and negation."},
+          {"id":12,"category":"Physics","source":"The speed of light in a vacuum is exactly 299,792,458 m/s. The equation E = mc² relates mass and energy.","style":"Scientific; preserve the exact numerical value, units and equation."},
+          {"id":13,"category":"Earth science","source":"Earth's inner core is solid, despite its extremely high temperature, largely because of the immense pressure.","style":"Clear popular science without changing causal claims."},
+          {"id":14,"category":"Earth science","source":"Scientists estimate that the ocean's twilight zone extends roughly from 200 to 1,000 metres below the surface.","style":"Natural popular science; preserve approximate range."},
+          {"id":15,"category":"Aviation","source":"A sonic boom is produced by shock waves associated with supersonic flight, not by a single explosion when an aircraft crosses Mach 1.","style":"Clear aerospace explanation; preserve negation and Mach number."},
+          {"id":16,"category":"Quiz","source":"Which force keeps a planet in orbit around the Sun? A. Friction | B. Gravity | C. Magnetism | D. Buoyancy","style":"Natural multiple-choice quiz; preserve the option order and labels; do not reveal the answer."},
+          {"id":17,"category":"Quiz","source":"Which of these is a unit of power? A. Joule | B. Watt | C. Pascal | D. Newton","style":"Clear science quiz; preserve letters and order; do not reveal the answer."},
+          {"id":18,"category":"Quiz","source":"You answered 4 out of 5 questions correctly. Explore the explanations whenever you're ready.","style":"Warm, supportive, not patronizing; preserve score."},
+          {"id":19,"category":"Uncertainty","source":"This simulation is an illustration, not a prediction. Its results depend on the assumptions listed below.","style":"Honest scientific disclaimer, clear and natural."},
+          {"id":20,"category":"Interface","source":"Hello, {name}! You have earned {points} points.","style":"Warm website message; preserve the exact placeholders {name} and {points}."}
+          ]
+          ALD_CASES
+          venv/bin/python benchmark.py --threads 4
+          cat results.json
