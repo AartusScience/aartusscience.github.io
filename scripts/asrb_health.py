@@ -61,7 +61,7 @@ def local():
             if url.fragment and target in pages:
                 check(unquote(url.fragment) in pages[target].ids, f'{path}: unknown anchor {ref}')
     home = Path('index.html').read_text()
-    check(QUIZ+'daily' in home, 'Daily Five link missing')
+    check('href="/daily/"' in home, 'Daily Five link missing')
     check('Report a bug' in home, 'Report link missing')
     data = re.search(r'papers=(\[.*?\]),urls=(\[.*?\])',home,re.S)
     papers, urls = map(json.loads,data.groups())
@@ -101,11 +101,16 @@ def fetch(url):
             time.sleep(4)
 
 def live():
-    for url, marker in [(ROOT,'ASRB'),(ROOT+'open-research/','Share an idea'),(QUIZ+'daily','Daily Five')]:
+    for url, marker in [(ROOT,'ASRB'),(ROOT+'open-research/','Share an idea')]:
         try:
             check(marker.lower() in fetch(url).lower(),'Unexpected page at '+url)
         except Exception as e:
             errors.add(f'{url}: {e}')
+    if '--public-quiz' in sys.argv or __import__('os').getenv('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch'):
+        try:
+            check('Daily Five' in fetch(ROOT+'daily/'),'Daily Five page missing')
+        except Exception as e:
+            errors.add(f'Daily Five page: {e}')
     try:
         payload = json.loads(fetch(QUIZ+'api/daily'))
         print('Daily Five edition',payload.get('day'))

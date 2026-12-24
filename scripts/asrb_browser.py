@@ -37,5 +37,29 @@ with sync_playwright() as pw:
         assert not errors, errors
         print('Homepage passed at',width,'px')
         page.close()
+    # Exercise the candidate page at its production origin in a fresh guest context.
+    page = browser.new_page(viewport={'width':390,'height':844})
+    page.set_default_timeout(15000)
+    quiz = 'https://aartusscience.org/daily/'
+    api = 'https://asrb.aartusscience.chatgpt.site/api/daily'
+    def serve(route):
+        if route.request.url == quiz:
+            route.fulfill(path='daily/index.html',content_type='text/html')
+        elif route.request.url == api:
+            route.continue_()
+        else:
+            route.abort()
+    page.route('**/*',serve)
+    page.on('console',lambda msg: print(msg.text[:220]) if 'CORS' in msg.text else None)
+    page.goto(quiz)
+    page.locator('.answer,#refresh').first.wait_for()
+    if page.locator('.answer').count():
+        assert page.locator('.answer').count()==4
+        page.locator('.answer').first.click()
+        page.locator('#next').wait_for()
+        print('Daily Five guest question and answer passed')
+    else:
+        print('Waiting for the Toronto edition')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     browser.close()
 server.shutdown()
