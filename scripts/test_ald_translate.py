@@ -50,3 +50,10 @@ assert not validate('The speed is 3.4 km/s.','Die Geschwindigkeit beträgt 4,4 k
 assert validate('The speed is 3.4 km/s.','Die Geschwindigkeit beträgt 3,4 km/s.',{},'de')
 assert format_date('24 Dec 2026','de')=='24. Dezember 2026'
 print('German translation validation and locale checks passed')
+
+assert validate('A black hole has an event horizon.','У чёрной дыры есть горизонт событий.',{'black hole':'чёрная дыра','event horizon':'горизонт событий'},'ru')
+assert not validate('A black hole has an event horizon.','Звезда имеет границу.',{'black hole':'чёрная дыра'},'ru')
+assert not validate('Speed 3.4 km/s','Скорость 4,4 км/с',{},'ru')
+assert validate('Speed 3.4 km/s','Скорость 3,4 км/с',{},'ru')
+assert format_date('24 Dec 2026','ru')=='24 декабря 2026'
+print('Russian translation validation and locale checks passed')

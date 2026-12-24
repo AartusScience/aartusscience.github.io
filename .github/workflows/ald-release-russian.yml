@@ -1,0 +1,59 @@
+name: ALD Russian one-time verified release
+on:
+  push:
+    branches: ['ald-russian-release-20261224']
+permissions:
+  contents: write
+  actions: write
+  pages: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Wait for the existing German translation to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 150); do
+            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51635407689" --jq .status)"
+            if [ "$status" = completed ]; then
+              echo "Previous translation run completed."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "Previous translation run did not finish; no release attempted."
+          exit 1
+      - name: Publish validated Russian changes without overwriting newer work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor 8f9096a963cdb46c636dc9f884aeb5901ba1f0db origin/main
+          while IFS= read -r path; do
+            case "$path" in
+              ''|assets/ald/generated-zh.json|assets/ald/generated-de.json) ;;
+              *) echo "Unexpected newer main change: $path. No release attempted."; exit 1 ;;
+            esac
+          done < <(git diff --name-only 8f9096a963cdb46c636dc9f884aeb5901ba1f0db origin/main)
+          git checkout -B main origin/main
+          git checkout "$GITHUB_SHA" -- 'index.html' 'daily/index.html' 'assets/ald/ald.js' 'assets/ald/curated-ru.json' 'assets/ald/generated-ru.json' 'assets/ald/science-glossary-ru.json' 'scripts/ald_translate.py' 'scripts/test_ald_translate.py' 'scripts/test_ald.py' '.github/workflows/ald-translation.yml'
+          git diff --cached --check
+          python scripts/asrb_health.py
+          python scripts/test_recovery.py
+          python scripts/test_ald_translate.py
+          node --check assets/ald/ald.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "ALD: publish verified Russian localization"
+          git push origin HEAD:refs/heads/main
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          gh workflow run ald-translation.yml --ref main
