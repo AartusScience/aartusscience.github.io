@@ -9,10 +9,29 @@
 .rankList [aria-current=true]{background:#e6f4ef;color:#12583d;padding:8px}
 .rankList [aria-current=true] span::before{content:"Current · ";font-weight:bold}
 #profile progress{display:block;margin-top:14px}
+#past{border-top:1px solid #ced5de;margin-top:24px;padding-top:16px}
+#past summary{font-weight:bold;cursor:pointer;color:#183b62}
+#past p,#edition{font-size:15px;margin:10px 0}
+#edition button,#past button,#months{font:600 15px Arial;background:#142b45;color:white;margin:0;padding:10px;border:0;min-height:40px}
+#edition button{margin-top:8px}
+#past button:disabled{background:#edf0f4;color:#788596}
+#months{color:#10233b;background:white;border:1px solid #ced5de;min-width:0;max-width:65%}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px;margin:12px 0}
+#days span{font-size:14px;color:#677688;padding:8px 0}
+#days b{font-size:12px;padding:5px 0}
+#days button{padding:0;background:#e2edf9;color:#12375d}
+#days button:hover,#days button[aria-current]{background:#a83225;color:white}
+#past [hidden],#edition[hidden]{display:none}
+article{min-width:0}
 </style>
 <header><nav><a href="/"><b>ASRB</b></a><a href="/#archive">Research archive</a><a id=auth target="_top"></a></nav><div class=hero><small id=date>Science challenge</small><h1>Daily Five</h1><p>Five questions · Under five minutes · 20 points each</p></div></header>
-<main><article aria-live=polite><div id=play>Opening today’s challenge…</div><div id=error role=alert></div></article><aside id=profile>Loading profile…</aside></main>
-<footer>One scored attempt per account each day. A new edition starts at midnight in Toronto. Days without a published quiz don’t break streaks. <a href="/">Back to ASRB</a><p>Contact ASRB · <a href="mailto:asrb.inquiries@gmail.com" style="text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere">asrb.inquiries@gmail.com</a></p><a href="mailto:asrb.inquiries@gmail.com?subject=ASRB%20bug%20report&amp;body=Page%3A%20https%3A%2F%2Faartusscience.org%2Fdaily%2F%0AWhat%20happened%3F%0APlease%20leave%20out%20private%20details.">Report a bug</a></footer>
+<main><article aria-live=polite><div id=edition hidden>Archived edition<button id=backToday>Return to today</button></div><div id=play>Opening today’s challenge…</div><div id=error role=alert></div><details id=past>
+<summary>Daily Five Archive</summary>
+<p>Pick a highlighted date to play. Signed in? You can earn points once per quiz, even if you missed the day.</p>
+<div id=calendar hidden><div class=line><button id=prev aria-label="Earlier month">←</button><select id=months aria-label="Quiz month"></select><button id=later aria-label="Later month">→</button></div>
+<div id=days></div></div><div id=archiveStatus role=status></div>
+</details></article><aside id=profile>Loading profile…</aside></main>
+<footer>One scored attempt per account per edition. Dates follow Toronto time. Days without a published quiz don’t break streaks. <a href="/">Back to ASRB</a><p>Contact ASRB · <a href="mailto:asrb.inquiries@gmail.com" style="text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere">asrb.inquiries@gmail.com</a></p><a href="mailto:asrb.inquiries@gmail.com?subject=ASRB%20bug%20report&amp;body=Page%3A%20https%3A%2F%2Faartusscience.org%2Fdaily%2F%0AWhat%20happened%3F%0APlease%20leave%20out%20private%20details.">Report a bug</a></footer>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const stages=[
@@ -121,15 +140,21 @@ $('profile').innerHTML='<small>My profile · '+stage+'</small><h3>'+current[1]+'
  row('Current streak',s.streak)+row('Best streak',s.best)+row('Completed days',s.days)+
  row('Correct answers',s.correct+' / '+s.total)+row('Accuracy',s.total?Math.round(100*s.correct/s.total)+'%':'—')+rankList(current)
 }
-function explanation(q,i){const good=q.answer===Number(state.picks[i]);return '<div class=review><strong>'+(good?'Correct · +20 points':'Answer · '+esc(q.options[q.answer]))+'</strong><p>'+esc(q.why)+'</p><a class=minor target="_blank" rel="noopener noreferrer" href="'+esc(q.url)+'">Source · '+esc(new URL(q.url).hostname)+' ↗</a></div>'}
+function explanation(q,i){const good=q.answer===Number(state.picks[i]);return '<div class=review><strong>'+(good?(practice?'Correct':'Correct · +20 points'):'Answer · '+esc(q.options[q.answer]))+'</strong><p>'+esc(q.why)+'</p>'+(q.correction?'<p><b>Correction</b> '+esc(q.correction)+'</p>':'')+'<a class=minor target="_blank" rel="noopener noreferrer" href="'+esc(q.url)+'">Source · '+esc(new URL(q.url).hostname)+' ↗</a></div>'}
 function draw(review=false){
 account()
 const {items,picks,hits}=state,n=picks.length,i=review?n-1:n,q=items[i],box=$('play')
 if(!items.length){box.innerHTML='<small>Editorial check</small><h2>Today’s challenge is being prepared.</h2><p>Your streak is safe while you wait.</p><button id=refresh>Check again</button>';$('refresh').onclick=()=>location.reload();return}
-if(!q){box.innerHTML='<small>Challenge complete</small><h2>'+hits*20+' / 100 points</h2><p>'+hits+' of 5 correct. '+(state.signed?'Your points are saved.':'Guest round complete.')+'</p>';sharePanel(box);box.insertAdjacentHTML('beforeend',items.map((v,j)=>'<details><summary>'+esc(v.question)+'</summary><p>You chose '+esc(v.options[+picks[j]])+'</p>'+explanation(v,j)+'</details>').join(''));return}
-box.innerHTML='<div class=line><small>'+(i+1)+' / 5 · '+esc(q.topic)+'</small><b>'+hits*20+' pts</b></div><div class=track>'+items.map((v,j)=>'<i class="'+(j<n?(+picks[j]===v.answer?'done':'miss'):j===i?'now':'')+'"></i>').join('')+'</div><h2 tabindex="-1">'+esc(q.question)+'</h2>'+q.options.map((v,j)=>'<button class="answer '+(review?(j===q.answer?'yes':j===+picks[i]?'no':''):'')+'" '+(review?'disabled':'')+'><b>'+'ABCD'[j]+'</b>'+esc(v)+(review&&j===+picks[i]?' ✓ Selected':'')+'</button>').join('')+(review?explanation(q,i)+'<button id=next>'+(n===5?'See results':'Next question')+' →</button>':'')
+if(!q){box.innerHTML='<small>Challenge complete</small><h2>'+hits*20+' / 100 points</h2><p>'+hits+' of 5 correct. '+(state.signed?'Your points are saved.':'Guest round complete.')+'</p>';if(practice){
+ box.innerHTML='<small>Practice complete</small><h2>'+hits+' of 5 correct</h2><p>Your original score is unchanged.</p><button id=original>View original results</button>'
+ $('original').onclick=()=>{state=practice;practice=null;draw()}
+}else sharePanel(box)
+box.insertAdjacentHTML('beforeend','<button id=again>Practice again · No extra points</button>')
+$('again').onclick=repeatQuiz
+box.insertAdjacentHTML('beforeend',items.map((v,j)=>'<details><summary>'+esc(v.question)+'</summary><p>You chose '+esc(v.options[+picks[j]])+'</p>'+explanation(v,j)+'</details>').join(''));return}
+box.innerHTML='<div class=line><small>'+(practice?'Practice · ':'')+(i+1)+' / 5 · '+esc(q.topic)+'</small><b>'+(practice?hits+' correct':hits*20+' pts')+'</b></div><div class=track>'+items.map((v,j)=>'<i class="'+(j<n?(+picks[j]===v.answer?'done':'miss'):j===i?'now':'')+'"></i>').join('')+'</div><h2 tabindex="-1">'+esc(q.question)+'</h2>'+q.options.map((v,j)=>'<button class="answer '+(review?(j===q.answer?'yes':j===+picks[i]?'no':''):'')+'" '+(review?'disabled':'')+'><b>'+'ABCD'[j]+'</b>'+esc(v)+(review&&j===+picks[i]?' ✓ Selected':'')+'</button>').join('')+(review?explanation(q,i)+'<button id=next>'+(n===5?'See results':'Next question')+' →</button>':'')
 if(review)$('next').onclick=()=>{draw();box.scrollIntoView({block:'start'});box.querySelector('h2').focus({preventScroll:true})}
-else box.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>request({signed:state.signed,deviceTag:state.deviceTag,choice:j,day:state.day,index:i,previous:picks}))
+else box.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>practice?checkPractice(j):request({signed:state.signed,deviceTag:state.deviceTag,choice:j,day:state.day,index:i,previous:picks}))
 }
 function shareText({day,items,picks,hits,stats}){
  const grid=items.map((q,i)=>Number(picks[i])===q.answer?'🟩':'🟥').join('')
@@ -152,8 +177,78 @@ function sharePanel(box){
   try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')$('notice').textContent='Sharing unavailable. Try Copy results.'}
  }
 }
-const guestKey='asrb.daily.guest'
+const api='https://asrb.aartusscience.chatgpt.site/api/daily'
+let selected='',practice=null,dates=[],months=[]
+const monthName=m=>new Date(m+'-01T12:00Z').toLocaleDateString('en-CA',{year:'numeric',month:'long',timeZone:'UTC'})
+function calendar(){
+ const m=$('months').value, idx=months.indexOf(m)
+ if(!m)return
+ $('prev').disabled=idx===months.length-1
+ $('later').disabled=idx===0
+ const grid=$('days'),first=new Date(m+'-01T12:00Z')
+ grid.innerHTML='Su Mo Tu We Th Fr Sa'.split(' ').map(d=>'<b>'+d+'</b>').join('')
+ const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
+ for(let i=1;i<=count;i++){
+  const date=m+'-'+String(i).padStart(2,'0'),open=dates.includes(date)
+  const el=document.createElement(open?'button':'span')
+  el.textContent=i
+  if(i===1)el.style.gridColumnStart=first.getUTCDay()+1
+  if(open){
+   el.setAttribute('aria-label','Play '+date)
+   if(date===selected)el.setAttribute('aria-current','date')
+   el.onclick=()=>choose(date)
+  }
+  grid.append(el)
+ }
+}
+$('months').onchange=calendar
+function moveMonth(n){$('months').selectedIndex+=n;calendar()}
+$('prev').onclick=()=>moveMonth(1)
+$('later').onclick=()=>moveMonth(-1)
+$('past').ontoggle=async()=>{
+ if(!$('past').open||dates.length)return
+ const note=$('archiveStatus')
+ note.textContent='Loading past quizzes…'
+ try{
+  const r=await fetch(api+'?archive',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!r.ok)throw Error()
+  const data=await r.json()
+  dates=data.dates.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))
+  months=[...new Set(dates.map(d=>d.slice(0,7)))]
+  note.textContent=dates.length?'':'No past quizzes yet.'
+  if(!dates.length)return
+  $('months').replaceChildren(...months.map(m=>new Option(monthName(m),m)))
+  $('calendar').hidden=false
+  calendar()
+ }catch{note.textContent='Archive unavailable. Close and reopen to retry.'}
+}
+function choose(day){
+ if(busy)return
+ selected=day
+ state=null
+ practice=null
+ $('past').open=false
+ $('edition').hidden=!day
+ $('play').textContent='Opening quiz…'
+ $('play').scrollIntoView({block:'nearest'})
+ calendar()
+ request()
+}
+$('backToday').onclick=()=>choose('')
+function repeatQuiz(){
+ practice=practice||state
+ state={...practice,picks:'',hits:0}
+ draw()
+}
+function checkPractice(choice){
+ const i=state.picks.length
+ state.picks+=choice
+ state.hits+=Number(choice===state.items[i].answer)
+ draw(true)
+}
+
 function updateGuest(result,body){
+ const guestKey='asrb.daily.guest'+(selected?'.'+selected:'')
  try{
   if(result.signed){sessionStorage.removeItem(guestKey);return}
   if(body){sessionStorage.setItem(guestKey,JSON.stringify({day:result.day,picks:result.picks}));return}
@@ -174,7 +269,7 @@ async function request(body){
   for(let attempt=0;attempt<2;attempt++){
    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000)
    try{
-    const r=await fetch('https://asrb.aartusscience.chatgpt.site/api/daily',{credentials:'include',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,cache:'no-store',headers:{...headers,...body&&{'Content-Type':'application/json'}},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined})
+    const r=await fetch(api+(selected?'?day='+selected:''),{credentials:'include',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,cache:'no-store',headers:{...headers,...body&&{'Content-Type':'application/json'}},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined})
     if([408,500,502,503,504].includes(r.status))throw Error('temporary')
     if(!r.ok){
      if(r.status===401)identity=''
@@ -182,12 +277,14 @@ async function request(body){
      const reload=document.createElement('button');reload.textContent='Reload quiz';reload.onclick=()=>location.reload();status.append(reload);return
     }
     const result=await r.json()
+    if(selected&&result.day!==selected)throw Error("Edition mismatch")
     const old=updateGuest(result,body)
     if(old){
      body={choice:Number(old.at(-1)),day:result.day,index:old.length-1,previous:old.slice(0,-1),guestResume:true,signed:false}
      attempt=-1;continue
     }
     status.textContent=''
+    practice=null
     state=result
     draw(!!body&&!body.guestResume&&state.picks.length===body.index+1)
     if(body)$('next')?.scrollIntoView({block:'nearest'})
