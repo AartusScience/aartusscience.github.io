@@ -188,7 +188,7 @@ const order=$('#order'),since=$('#since'),until=$('#until'),reset=$('#resetBrief
 const size=20
 let page=1
 function normalize(s){
- return s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9\p{Script=Han}]+/gu,' ').trim()
+ return s.toLowerCase().replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9\p{Script=Han}]+/gu,' ').trim()
 }
 const synonyms=[
  ['black hole','black holes','bh','smbh','smbhs','blackhole','blackholes'],
@@ -228,14 +228,19 @@ function score(item,phrase,words){
   const local=normalize([window.ALD?.t(item.title),window.ALD?.t(divisions[item.topic])].filter(Boolean).join(' '))
   return words.every(word=>local.includes(word))?(local.includes(phrase)?100:10):-1
  }
+ let localRank=-1
+ if(window.ALD?.active==='de'){
+  const local=normalize([window.ALD.t(item.title),window.ALD.t(divisions[item.topic])].filter(Boolean).join(' '))
+  if(words.every(word=>local.includes(word)))localRank=local.includes(phrase)?100:15
+ }
  let rank=item.heading.includes(phrase)?100:has(item.key,phrase)?45:0
  if(phrase.endsWith('s')&&item.heading.includes(phrase.slice(0,-1)))rank+=65
  for(const word of words){
   const points=item.heading.includes(word)?10:item.key.includes(word)?8:has(item.extra,word)?5:item.body.includes(word)?2:0
-  if(!points)return -1
+  if(!points)return localRank
   rank+=points
  }
- return rank
+ return Math.max(rank,localRank)
 }
 function resetFields(){
  query.value=sel.value=since.value=until.value=$('#term').value=''

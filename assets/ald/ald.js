@@ -1,12 +1,14 @@
 /* Shared, reversible localization. English remains the source of truth.
    No visitor text, account data, or translation requests are sent to a model. */
 (()=>{'use strict';
-const key='asrb.language.v1', supported=['en','zh'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
-let active='en', chosen='en', dictionary=Object.create(null), generated=Object.create(null), epoch=0, dataPromise, panel, langButton, notice, pending=false;
+const key='asrb.language.v1', supported=['en','zh','de'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
+let active='en', chosen='en', dictionary=Object.create(null), generated=Object.create(null), epoch=0, panel, langButton, notice, pending=false;
+const dataPromises=new Map();
+const languageTag=l=>l==='zh'?'zh-Hans':l;
 const originalText=new WeakMap(), originalAttrs=new WeakMap();
 const storage={get(){try{return localStorage.getItem(key)}catch{return null}},set(v){try{localStorage.setItem(key,v)}catch{}}};
 const skip='script,style,svg,canvas,pre,code,noscript,textarea,[contenteditable],[data-ald-skip]';
-const dynamic=[
+const dynamicZh=[
  [/^(\d+) briefs$/,m=>m[1]+' 篇简报'],
  [/^(?:(\d+)–(\d+) of )?(\d+) research briefs?$/,m=>m[1]?m[1]+'–'+m[2]+' / 共 '+m[3]+' 篇研究简报':'共 '+m[3]+' 篇研究简报'],
  [/^Page (\d+) of (\d+)$/,m=>'第 '+m[1]+' / '+m[2]+' 页'],
@@ -27,14 +29,35 @@ const dynamic=[
  [/^Progress toward (.+)$/,m=>'距离'+lookup(m[1])+'的进度'],
  [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'修订 '+m[1]+' · '+(m[2]==='First publication'?'首次发布':'已更新')+' · AI 辅助整理，未经同行评审。']
 ];
-function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of dynamic){const m=k.match(re);if(m)return fn(m)}return k;}
-function translate(s){if(active!=='zh')return s;const k=normalize(s);if(!k)return s;const tr=lookup(k);return tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]);}
+const dynamicDe=[
+ [/^(\d+) briefs$/,m=>m[1]+' Forschungsbeiträge'],
+ [/^(?:(\d+)–(\d+) of )?(\d+) research briefs?$/,m=>m[1]?m[1]+'–'+m[2]+' von '+m[3]+' Forschungsbeiträgen':m[3]+' Forschungsbeiträge'],
+ [/^Page (\d+) of (\d+)$/,m=>'Seite '+m[1]+' von '+m[2]],
+ [/^(\d+) of 5 correct\. (Your points are saved\.|Guest round complete\.)$/,m=>m[1]+' von 5 richtig. '+(m[2]==='Your points are saved.'?'Deine Punkte wurden gespeichert.':'Deine Runde als Gast ist beendet.')],
+ [/^(\d+) of 5 correct$/,m=>m[1]+' von 5 richtig'],
+ [/^(\d+) correct$/,m=>m[1]+' richtig'],
+ [/^(\d+) pts$/,m=>m[1]+' Pkt.'],
+ [/^(\d+) \/ 100 points$/,m=>m[1]+' / 100 Punkte'],
+ [/^(\d+[\d,]*) points to$/,m=>'Noch '+m[1]+' Punkte bis'],
+ [/^My profile · (.+)$/,m=>'Mein Profil · '+lookup(m[1])],
+ [/^More in (.+)$/,m=>'Mehr zum Thema '+lookup(m[1])],
+ [/^Answer · (.+)$/,m=>'Antwort · '+lookup(m[1])],
+ [/^You chose (.+)$/,m=>'Deine Wahl: '+lookup(m[1])],
+ [/^(.+) ✓ Selected$/,m=>lookup(m[1])+' ✓ Ausgewählt'],
+ [/^Source · (.+)$/,m=>'Quelle · '+m[1]],
+ [/^((?:Practice · )?)(\d+) \/ 5 · (.+)$/,m=>(m[1]?'Übung · ':'')+m[2]+' / 5 · '+lookup(m[3])],
+ [/^Play (\d{4}-\d\d-\d\d)$/,m=>'Spielen: '+m[1]],
+ [/^Progress toward (.+)$/,m=>'Fortschritt bis '+lookup(m[1])],
+ [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'Version '+m[1]+' · '+(m[2]==='First publication'?'Erstveröffentlichung':'Aktualisiert')+' · KI-gestützte Zusammenfassung, nicht begutachtet.']
+];
+function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of (active==='de'?dynamicDe:dynamicZh)){const m=k.match(re);if(m)return fn(m)}return k;}
+function translate(s){if(active==='en')return s;const k=normalize(s);if(!k)return s;const tr=lookup(k);return tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]);}
 const eligible=el=>el&&!el.closest(skip);
 function applyText(node){
  const p=node.parentElement;if(!eligible(p))return;
  let rec=originalText.get(node);if(!rec||node.data!==rec.last){rec={source:node.data,last:node.data};originalText.set(node,rec);}
  // Options without a value derive their submission value from their text. Preserve it.
- if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&active==='zh'&&translate(rec.source)!==rec.source)p.value=p.text;
+ if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&active!=='en'&&translate(rec.source)!==rec.source)p.value=p.text;
  const result=translate(rec.source);rec.last=result;if(node.data!==result)node.data=result;
 }
 function applyAttrs(el){
@@ -49,14 +72,18 @@ function walk(root){if(root.nodeType===Node.TEXT_NODE){applyText(root);return;}i
  applyAttrs(root);const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){if(n.nodeType===Node.ELEMENT_NODE&&n.matches(skip))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}});
  for(let n; n=walker.nextNode();)n.nodeType===Node.TEXT_NODE?applyText(n):applyAttrs(n);
 }
-function refresh(){if(document.body)walk(document.body);const t=document.querySelector('title');if(t?.firstChild)applyText(t.firstChild);document.documentElement.lang=active==='zh'?'zh-Hans':'en';}
-async function getData(){if(!dataPromise)dataPromise=Promise.all([
- fetch('/assets/ald/curated-zh.json',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('dictionary');return r.json()}),
- fetch('/assets/ald/generated-zh.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
- ]).then(([a,b])=>{dictionary=a;generated=b.entries||{};}).catch(e=>{dataPromise=null;throw e});return dataPromise}
+function refresh(){if(document.body)walk(document.body);const t=document.querySelector('title');if(t?.firstChild)applyText(t.firstChild);document.documentElement.lang=languageTag(active);}
+async function getData(lang){
+ if(!dataPromises.has(lang))dataPromises.set(lang,Promise.all([
+  fetch('/assets/ald/curated-'+lang+'.json',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('dictionary');return r.json()}),
+  fetch('/assets/ald/generated-'+lang+'.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+ ]).then(([a,b])=>({curated:a,generated:b.entries||{}})).catch(e=>{dataPromises.delete(lang);throw e}));
+ return dataPromises.get(lang);
+}
 const msg={
  en:{heading:'Hello, curious explorer!',intro:'Curiosity speaks every language. Which one feels like home to you?',go:'Let’s explore!',later:'Maybe later',hint:'You can always change your language later.',close:'Close language selection',button:'Language',loading:'Loading language…',failed:'Could not load Chinese. Please try again. English remains available.'},
- zh:{heading:'你好，充满好奇心的探索者！',intro:'好奇心没有语言的界限。你想用哪种语言开启探索之旅呢？',go:'一起去探索吧！',later:'稍后再选',hint:'随时都可以切换语言哦。',close:'关闭语言选择',button:'语言',loading:'正在加载语言…',failed:'中文暂时无法加载，请稍后再试。你仍然可以使用英文。'}
+ zh:{heading:'你好，充满好奇心的探索者！',intro:'好奇心没有语言的界限。你想用哪种语言开启探索之旅呢？',go:'一起去探索吧！',later:'稍后再选',hint:'随时都可以切换语言哦。',close:'关闭语言选择',button:'语言',loading:'正在加载语言…',failed:'中文暂时无法加载，请稍后再试。你仍然可以使用英文。'},
+ de:{heading:'Hallo, neugierige Entdecker!',intro:'Neugier kennt keine Sprachgrenzen. In welcher Sprache möchtest du auf Entdeckungsreise gehen?',go:'Los geht’s!',later:'Vielleicht später',hint:'Du kannst die Sprache jederzeit wechseln.',close:'Sprachauswahl schließen',button:'Sprache',loading:'Sprache wird geladen…',failed:'Deutsch konnte nicht geladen werden. Bitte versuche es erneut. Englisch bleibt verfügbar.'}
 };
 function make(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;}
 function renderPanel(){
@@ -64,17 +91,24 @@ function renderPanel(){
  panel.querySelector('.ald-go').textContent=l.go;panel.querySelector('.ald-later').textContent=l.later;panel.querySelector('.ald-hint').textContent=l.hint;
  panel.querySelector('.ald-close').setAttribute('aria-label',l.close);
  panel.querySelectorAll('[data-language]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.language===chosen))});
- panel.lang=chosen==='zh'?'zh-Hans':'en';
+ panel.lang=languageTag(chosen);
 }
-function updateControl(){document.querySelectorAll('[data-ald-zh-only]').forEach(el=>el.hidden=active!=='zh');langButton.querySelector('span').textContent=msg[active].button;langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言');
- notice.hidden=active!=='zh';
+function updateControl(){
+ document.querySelectorAll('[data-ald-zh-only]').forEach(el=>el.hidden=active!=='zh');
+ document.querySelectorAll('[data-ald-de-only]').forEach(el=>el.hidden=active!=='de');
+ langButton.querySelector('span').textContent=msg[active].button;
+ langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言 / Deutsch');
+ notice.hidden=active==='en';notice.lang=languageTag(active);
+ const daily=location.pathname.replace(/\/$/,'')==='/daily';
+ if(active==='zh')notice.textContent='简体中文 · 部分内容由 ALD 辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
+ if(active==='de')notice.textContent='Deutsch · ALD übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
 }
 function closePanel(remember=true,focus=false){panel.hidden=true;langButton.setAttribute('aria-expanded','false');if(remember&&!supported.includes(storage.get()))storage.set('dismissed');if(focus)langButton.focus();}
 function openPanel(focus=false){chosen=active;renderPanel();panel.hidden=false;langButton.setAttribute('aria-expanded','true');if(focus)panel.querySelector('[data-language="'+chosen+'"]').focus();}
 async function changeLanguage(lang,{persist=true,hide=true}={}){
  if(!supported.includes(lang))return;const token=++epoch;const status=panel.querySelector('.ald-status');
- if(lang==='zh'){status.textContent=msg[chosen].loading;try{await getData()}catch{if(token===epoch)status.textContent=msg[chosen].failed;return;}}
- if(token!==epoch)return;active=lang;status.textContent='';if(persist)storage.set(lang);refresh();updateControl();if(hide)closePanel(false,true);
+ let data; if(lang!=='en'){status.textContent=msg[lang].loading;try{data=await getData(lang)}catch{if(token===epoch)status.textContent=msg[lang].failed;return;}}
+ if(token!==epoch)return; if(data){dictionary=data.curated;generated=data.generated;} active=lang;status.textContent='';if(persist)storage.set(lang);refresh();updateControl();if(hide)closePanel(false,true);
  dispatchEvent(new CustomEvent('ald:languagechange',{detail:{language:active}}));
 }
 function init(){
@@ -84,10 +118,9 @@ function init(){
  langButton.setAttribute('aria-expanded','false');langButton.setAttribute('aria-controls','ald-welcome');
  if(nav)nav.append(langButton);else{const wrap=make('div','','ald-standalone');wrap.dataset.aldSkip='';wrap.append(langButton);header?header.after(wrap):document.body.prepend(wrap)}
  panel=make('section','','ald-panel');panel.id='ald-welcome';panel.dataset.aldSkip='';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','ald-title');
- panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
+ panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言 / Deutsch"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button><button type="button" data-language="de" lang="de">Deutsch</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
  if(header)header.after(panel);else document.body.prepend(panel);
- notice=make('aside','简体中文 · 部分内容由 ALD 辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。','ald-translation-note');notice.dataset.aldSkip='';notice.lang='zh-Hans';notice.hidden=true;
- if(location.pathname.replace(/\/$/,'')==='/daily')notice.textContent+=' 每日五问的解析暂时可能保留英文。';
+ notice=make('aside','','ald-translation-note');notice.dataset.aldSkip='';notice.hidden=true;
  panel.after(notice);
  langButton.onclick=()=>panel.hidden?openPanel(true):closePanel(true,true);
  panel.querySelector('.ald-close').onclick=panel.querySelector('.ald-later').onclick=()=>closePanel(true,true);
@@ -95,10 +128,10 @@ function init(){
  panel.querySelector('.ald-go').onclick=()=>changeLanguage(chosen);
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePanel(true,true)}});
  updateControl();const saved=storage.get();
- if(saved==='zh')changeLanguage('zh',{persist:false,hide:false});
+ if(saved==='zh'||saved==='de')changeLanguage(saved,{persist:false,hide:false});
  else if(saved!=='en'&&saved!=='dismissed')openPanel();
  const observer=new MutationObserver(records=>{
-  if(active!=='zh')return;for(const r of records){
+  if(active==='en')return;for(const r of records){
    if(r.type==='characterData')applyText(r.target);
    else if(r.type==='attributes')applyAttrs(r.target);
    else for(const n of r.addedNodes)walk(n);

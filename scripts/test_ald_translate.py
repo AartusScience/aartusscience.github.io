@@ -43,3 +43,10 @@ with tempfile.TemporaryDirectory() as tmp:
     page.write_text(source)
     assert install(root)==[page] and not install(root)
     assert page.read_text().replace(CSS+JS,'')==source
+
+assert validate('A black hole has an event horizon.','Ein Schwarzes Loch hat einen Ereignishorizont.',{'black hole':'Schwarzes Loch','event horizon':'Ereignishorizont'},'de')
+assert not validate('A black hole has an event horizon.','Ein Stern hat eine Grenze.',{'black hole':'Schwarzes Loch'},'de')
+assert not validate('The speed is 3.4 km/s.','Die Geschwindigkeit beträgt 4,4 km/s.',{},'de')
+assert validate('The speed is 3.4 km/s.','Die Geschwindigkeit beträgt 3,4 km/s.',{},'de')
+assert format_date('24 Dec 2026','de')=='24. Dezember 2026'
+print('German translation validation and locale checks passed')

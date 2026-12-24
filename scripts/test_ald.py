@@ -25,6 +25,10 @@ def route(r):
    # Test data only; never written into production dictionary.
    data['entries'].update({'Which force keeps a planet in orbit?':'什么力让行星保持在轨道上？','Friction':'摩擦力','Gravity':'引力','Magnetism':'磁性','Buoyancy':'浮力'})
    r.fulfill(json=data)
+  elif u.endswith('/assets/ald/generated-de.json'):
+   data=json.loads(Path('assets/ald/generated-de.json').read_text())
+   data['entries'].update({'Which force keeps a planet in orbit?':'Welche Kraft hält einen Planeten auf seiner Umlaufbahn?','Friction':'Reibung','Gravity':'Gravitation','Magnetism':'Magnetismus','Buoyancy':'Auftrieb'})
+   r.fulfill(json=data)
   else:r.continue_()
  elif 'chatgpt.site/api/daily' in u:
   if '?archive' in u:r.fulfill(json={'dates':['2026-12-24','2026-12-23']},headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true'})
@@ -42,6 +46,16 @@ with sync_playwright() as pw:
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(base+'/')
   assert page.locator('#ald-welcome').is_visible()
+  page.get_by_role('button',name='Deutsch',exact=True).click()
+  page.get_by_role('button',name='Los geht’s!').click()
+  page.wait_for_function("document.documentElement.lang==='de'")
+  assert page.locator('#divisions h2').inner_text()=='Nach Themen stöbern'
+  page.locator('#q').fill('Schwarze Löcher')
+  assert page.locator('#list .row').count()>0
+  assert 'Schwarz' in page.locator('#list .row').first.inner_text()
+  page.locator('#resetBriefs').click()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  page.locator('.ald-switch').click()
   page.get_by_role('button',name='简体中文',exact=True).click()
   page.get_by_role('button',name='一起去探索吧！').click()
   page.wait_for_function("document.documentElement.lang==='zh-Hans'")
@@ -66,11 +80,26 @@ with sync_playwright() as pw:
   page.locator('#next').click()
   assert page.locator('#next').count()==0
   page.locator('.ald-switch').click()
+  page.get_by_role('button',name='Deutsch',exact=True).click()
+  page.get_by_role('button',name='Los geht’s!').click()
+  page.wait_for_function("document.documentElement.lang==='de'")
+  assert page.locator('h1').inner_text()=='Fünf Fragen am Tag'
+  assert page.locator('[data-ald-de-only]').is_visible()
+  assert page.locator('[data-ald-zh-only]').is_hidden()
+  assert 'Welche Kraft' in page.locator('#play h2').inner_text()
+  assert page.locator('.answer').count()==4
+  assert 'Gravitation' in page.locator('.answer').nth(1).inner_text()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  page.reload()
+  page.wait_for_function("document.documentElement.lang==='de'")
+  assert page.locator('h1').inner_text()=='Fünf Fragen am Tag'
+  page.locator('.ald-switch').click()
   page.get_by_role('button',name='English',exact=True).click()
   page.get_by_role('button',name='Let’s explore!').click()
   page.wait_for_function("document.documentElement.lang==='en'")
   assert page.locator('h1').inner_text()=='Daily Five'
   assert page.locator('[data-ald-zh-only]').is_hidden()
+  assert page.locator('[data-ald-de-only]').is_hidden()
   assert 'Which force' in page.locator('#play h2').inner_text()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.goto(base+'/research/asrb-001-why-do-scientists-infer-dark-matter/')
@@ -96,6 +125,17 @@ with sync_playwright() as pw:
     assert page.locator('table tbody tr').count()==19
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.close();print('ALD full-site language availability passed:',width,len(paths),'pages')
+ page=browser.new_page(viewport={'width':390,'height':844});page.route('**/*',route)
+ page.goto(base+'/');page.evaluate("localStorage.setItem('asrb.language.v1','de')")
+ for path in paths:
+  route_path='/'+str(path.relative_to(Path.cwd()))
+  page.goto(base+route_path,wait_until='domcontentloaded')
+  page.wait_for_function("document.documentElement.lang==='de'",timeout=10000)
+  assert page.locator('.ald-switch').count()==1,route_path
+  assert page.locator('.ald-translation-note').is_visible(),route_path
+  assert 'Deutsch' in page.locator('.ald-translation-note').inner_text()
+  if route_path=='/values/index.html':assert page.locator('h1').inner_text()=='ASRB — Gründungswerte'
+ page.close();print('ALD German page availability passed:',len(paths),'pages')
  page=browser.new_page();page.route('**/*',route);page.goto(base+'/')
  page.get_by_role('button',name='Maybe later').click();page.reload();assert page.locator('#ald-welcome').is_hidden()
  assert page.evaluate('localStorage.getItem("asrb.language.v1")')=='dismissed'
