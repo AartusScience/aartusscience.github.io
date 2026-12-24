@@ -79,6 +79,23 @@ with sync_playwright() as pw:
   assert not errors,errors
   page.close()
   print('ALD mobile/desktop flow passed:',width)
+ # Every public page must support the selected language, including the new Founding Values page.
+ from ald_install import public_pages
+ paths=public_pages(Path.cwd())
+ for width in (390,1366):
+  page=browser.new_page(viewport={'width':width,'height':844});page.route('**/*',route)
+  page.goto(base+'/');page.evaluate("localStorage.setItem('asrb.language.v1','zh')")
+  for path in paths:
+   route_path='/'+str(path.relative_to(Path.cwd()))
+   page.goto(base+route_path,wait_until='domcontentloaded')
+   page.wait_for_function("document.documentElement.lang==='zh-Hans'",timeout=10000)
+   assert page.locator('.ald-switch').count()==1,route_path
+   assert page.locator('.ald-translation-note').is_visible(),route_path
+   if route_path=='/values/index.html':
+    assert page.locator('h1').inner_text()=='ASRB — 创立理念'
+    assert page.locator('table tbody tr').count()==19
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  page.close();print('ALD full-site language availability passed:',width,len(paths),'pages')
  page=browser.new_page();page.route('**/*',route);page.goto(base+'/')
  page.get_by_role('button',name='Maybe later').click();page.reload();assert page.locator('#ald-welcome').is_hidden()
  assert page.evaluate('localStorage.getItem("asrb.language.v1")')=='dismissed'

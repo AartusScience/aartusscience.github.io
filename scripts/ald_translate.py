@@ -8,7 +8,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from datetime import datetime
-import json, re, sys, time, os
+import json, re, time, tempfile
+from ald_install import install, public_pages
 
 ROOT=Path(__file__).resolve().parents[1]
 ASSETS=ROOT/'assets/ald'
@@ -84,7 +85,7 @@ def candidates(max_days,quiz_fixture=None):
     else:items+=quiz_strings(max_days)
     # prioritize the daily game, homepage, and article body; then other activities.
     pages=[ROOT/'index.html',ROOT/'daily/index.html',*sorted((ROOT/'research').glob('*/index.html'),reverse=True)]
-    pages += sorted(p for p in ROOT.rglob('*.html') if p not in pages and not any(x.startswith('.') for x in p.relative_to(ROOT).parts))
+    pages += [p for p in public_pages(ROOT) if p not in pages]
     for p in pages:items+=extract(p)
     return list(dict.fromkeys(items))
 
@@ -101,8 +102,33 @@ def validate(src,output,glossary):
         if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I) and z not in val:return False
     return True
 
+def translate_one(llm,src,glossary):
+    refs=[f'{en} = {zh}' for en,zh in glossary.items() if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I)]
+    prompt='Translate the following English text into natural Simplified Chinese for a welcoming science website. Return ONLY the translation. Preserve scientific meaning, negation, uncertainty, names, formulas, and every number. Do not add information. Natural Chinese, not schoolwork.'
+    if refs:prompt+=' Terminology: '+'; '.join(refs)+'.'
+    prompt+='\n'+src
+    result=llm.create_chat_completion(messages=[{'role':'user','content':prompt}],temperature=0.0,max_tokens=min(1536,max(100,len(src)*2)))
+    c=result['choices'][0];val=c['message']['content'].strip()
+    return val if c['finish_reason']=='stop' and validate(src,val,glossary) else None
+
+def test_new_page(llm,glossary):
+    # A genuinely new isolated article: no fixture or cache covers this sentence.
+    # Never publishes the test page or its translation.
+    with tempfile.TemporaryDirectory(prefix='ald-new-') as tmp:
+        root=Path(tmp)
+        page=root/'research'/'new-probe'/'index.html'
+        page.parent.mkdir(parents=True)
+        source='A neutron star can rotate hundreds of times each second.'
+        page.write_text('<!doctype html><html lang="en"><head><title>New science page</title></head><body><h1>'+source+'</h1></body></html>')
+        assert install(root)==[page] and not install(root)
+        assert source in extract(page)
+        val=translate_one(llm,source,glossary)
+        assert val and '中子星' in val, 'New article model translation failed'
+        assert source in page.read_text(), 'English original changed'
+        print('ALD new-page test passed: newly added HTML receives controls; novel scientific text translated independently:',val,flush=True)
+
 def main():
-    p=ArgumentParser();p.add_argument('--plan',action='store_true');p.add_argument('--model');p.add_argument('--limit',type=int,default=120);p.add_argument('--archive-days',type=int,default=4);p.add_argument('--quiz-fixture');p.add_argument('--plan-file',default='/tmp/ald-plan.json');p.add_argument('--threads',type=int,default=4);a=p.parse_args()
+    p=ArgumentParser();p.add_argument('--plan',action='store_true');p.add_argument('--model');p.add_argument('--limit',type=int,default=120);p.add_argument('--archive-days',type=int,default=4);p.add_argument('--quiz-fixture');p.add_argument('--plan-file',default='/tmp/ald-plan.json');p.add_argument('--threads',type=int,default=4);p.add_argument('--verify-new-page',action='store_true');a=p.parse_args()
     curated=load(ASSETS/'curated-zh.json'); data=load(ASSETS/'generated-zh.json')
     entries=data['entries'];glossary=load(ASSETS/'science-glossary.json')
     if a.plan:
@@ -115,18 +141,14 @@ def main():
     todo=load(Path(a.plan_file))
     # Rotate repeatedly rejected entries to the back. A changed source string receives a new key.
     rejected=set(data.get('retry',[]));todo=sorted(todo,key=lambda s:s in rejected)[:a.limit]
-    if not todo:return
+    if not todo and not a.verify_new_page:return
     llm=Llama(model_path=a.model,n_ctx=4096,n_threads=a.threads,n_threads_batch=a.threads,n_gpu_layers=0,verbose=False)
+    if a.verify_new_page:test_new_page(llm,glossary)
     start=time.monotonic();good=0;bad=[]
     for src in todo:
-        refs=[f'{en} = {zh}' for en,zh in glossary.items() if re.search(r'(?<![A-Za-z])'+re.escape(en)+r'(?:s)?(?![A-Za-z])',src,re.I)]
-        prompt='Translate the following text into Simplified Chinese. Only output the translation. Translation style: natural, welcoming, scientifically precise, not like schoolwork. Keep numbers, equations, names and placeholders unchanged.'
-        if refs:prompt+=' Terminology: '+'; '.join(refs)+'.'
-        prompt+='\n'+src
         try:
-            result=llm.create_chat_completion(messages=[{'role':'user','content':prompt}],temperature=0.0,max_tokens=min(1024,max(100,len(src)*2)))
-            c=result['choices'][0];val=c['message']['content'].strip()
-            if c['finish_reason']=='stop' and validate(src,val,glossary):
+            val=translate_one(llm,src,glossary)
+            if val:
                 entries[src]=val;rejected.discard(src);good+=1
             else:bad.append(src);rejected.add(src)
         except Exception as e:bad.append(src);rejected.add(src);print('Skipped one string:',type(e).__name__)
@@ -134,5 +156,5 @@ def main():
     data.update(version=1,entries=dict(sorted(entries.items())),retry=sorted(rejected))
     output=ASSETS/'generated-zh.json';temp=output.with_suffix('.tmp')
     temp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n');temp.replace(output)
-    print(f'ALD accepted {good}, held {len(bad)} for later review in {time.monotonic()-start:.1f}s. Total: {len(entries)}')
+    print(f'ALD accepted {good}, held {len(bad)} for later review in {time.monotonic()-start:.1f}s. Total: {len(entries)}; remaining in this plan: {max(0,len(load(Path(a.plan_file)))-good)}')
 if __name__=='__main__':main()

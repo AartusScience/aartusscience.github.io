@@ -15,3 +15,17 @@ assert validate('event horizon','事件视界',{'event horizon':'事件视界'})
 assert not validate('Science','<b>科学</b>',{})
 assert not validate('Science','Science',{})
 print('ALD extraction and validation unit checks passed')
+
+from ald_install import install, CSS, JS
+from ald_translate import extract
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    dest=root/'research'/'brand-new'/'index.html'
+    dest.parent.mkdir(parents=True)
+    original='<!doctype html>\r\n<html lang="en"><head><title>New science</title></head><body><p>New scientific discovery test.</p></body></html>\r\n'
+    dest.write_bytes(original.encode())
+    assert install(root)==[dest]
+    assert dest.read_bytes().decode().replace(CSS+JS,'')==original
+    assert not install(root)
+    assert 'New scientific discovery test.' in extract(dest)
+print('ALD new-page automatic installation is exact and idempotent')
