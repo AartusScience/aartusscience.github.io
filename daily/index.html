@@ -2,13 +2,57 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#10233b;font:16px/1.5 Arial,sans-serif}header{background:#09192f;color:#fff}nav,.hero,main,footer{width:min(90%,1040px);margin:auto}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{padding:20px 0;border-bottom:1px solid #ffffff30;font-size:14px}nav b{font-size:22px;letter-spacing:2px}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none}.hero{padding:36px 0;background:url(/saturn.webp) right center/auto 130% no-repeat;background-blend-mode:screen;background-color:#09192f}h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 62px/1.12 Georgia;letter-spacing:-.035em}h2{font-size:clamp(26px,3vw,36px);margin:20px 0}h3{font-size:26px}small{font: bold 12px monospace;text-transform:uppercase;letter-spacing:1px;color:#a73226}.hero small{color:#ff998b}.hero p{color:#ccdaed;margin-top:10px}main{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin:32px auto}article,aside{padding:30px;background:#fff;border:1px solid #d7d9d5;align-self:start}aside{border-top:4px solid #142b45}button,.cta{display:block;padding:14px 18px;border:0;color:white;background:#bd3528;font:bold 16px Arial;cursor:pointer;text-decoration:none;margin-top:18px;text-align:center}button:hover,.cta:hover{filter:brightness(.92)}button:disabled{cursor:default;filter:none}.answer{display:flex;text-align:left;background:#f7f8fa;border:1px solid #ced5de;color:#132e4b;width:100%;align-items:center;gap:18px;margin:9px 0;font:16px/1.3 Arial}.answer b{font: bold 14px monospace}.yes{background:#dcf3e7;border-color:#198154}.no{background:#fce6de;border-color:#ba3229}.track{display:flex;gap:5px;margin:18px 0}.track i{flex:1;background:#dee4ec;height:5px}.track .done{background:#1c8760}.track .miss{background:#be4738}.track .now{background:#234977}p{margin:12px 0}aside p,footer,.minor{font-size:14px;color:#486076}aside .line{padding:8px 0;border-bottom:1px solid #e4e8ee;font-size:14px}aside h3{margin:12px 0}progress{width:100%;accent-color:#c33427}.review{border-top:1px solid #ccd3dd;padding:16px 0;margin-top:12px}footer{padding-bottom:35px}summary{cursor:pointer}#error{color:#99261d}button:focus-visible,a:focus-visible{outline:3px solid #e7a025}
 @media(max-width:760px){main{grid-template-columns:1fr;margin:18px auto}.hero{background-size:48% auto;background-position:right top;padding:24px 0 10px}h1{font-size:44px}.hero p{font-size:14px;margin-top:20px}article,aside{padding:19px}nav b{font-size:18px}nav{font-size:13px}.answer{padding:12px}.line small{font-size:11px}}
-.sharing{background:#102945;color:#fff;padding:22px;margin:24px 0}.sharing small{color:#ff978a}.sharing p{white-space:pre-line;overflow-wrap:anywhere}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{margin-top:5px}.actions #copy{color:#102945;background:#fff}#notice{font-size:14px}#error{margin-top:12px}details{padding:12px 0}summary{overflow-wrap:anywhere}</style>
+.sharing{background:#102945;color:#fff;padding:22px;margin:24px 0}.sharing small{color:#ff978a}.sharing p{white-space:pre-line;overflow-wrap:anywhere}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{margin-top:5px}.actions #copy{color:#102945;background:#fff}#notice{font-size:14px}#error{margin-top:12px}details{padding:12px 0}summary{overflow-wrap:anywhere}#profile{min-width:0;overflow-wrap:anywhere}
+#profile .line b{flex-shrink:0;font-variant-numeric:tabular-nums}
+.rankList summary{font-weight:bold;padding:8px 0}
+.rankList h4{margin:18px 0 0;color:#973428;font-size:15px}
+.rankList [aria-current=true]{background:#e6f4ef;color:#12583d;padding:8px}
+.rankList [aria-current=true] span::before{content:"Current · ";font-weight:bold}
+#profile progress{display:block;margin-top:14px}
+</style>
 <header><nav><a href="/"><b>ASRB</b></a><a href="/#archive">Research archive</a><a id=auth target="_top"></a></nav><div class=hero><small id=date>Science challenge</small><h1>Daily Five</h1><p>Five questions · Under five minutes · 20 points each</p></div></header>
 <main><article aria-live=polite><div id=play>Opening today’s challenge…</div><div id=error role=alert></div></article><aside id=profile>Loading profile…</aside></main>
 <footer>One scored attempt per account each day. A new edition starts at midnight in Toronto. Days without a published quiz don’t break streaks. <a href="/">Back to ASRB</a><p>Contact ASRB · <a href="mailto:asrb.inquiries@gmail.com" style="text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere">asrb.inquiries@gmail.com</a></p><a href="mailto:asrb.inquiries@gmail.com?subject=ASRB%20bug%20report&amp;body=Page%3A%20https%3A%2F%2Faartusscience.org%2Fdaily%2F%0AWhat%20happened%3F%0APlease%20leave%20out%20private%20details.">Report a bug</a></footer>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const ranks=[[0,'Visitor'],[100,'Research Intern'],[500,'Junior Researcher'],[1500,'Researcher'],[3000,'Senior Researcher'],[6000,'Principal Researcher'],[10000,'Professor'],[20000,'Academician'],[30000,'Distinguished Scientist'],[50000,'Chief Scientist'],[100000,'ASRB Director']]
+const stages=[
+ ['I · Exploration',[
+  [0,'Visitor'],[100,'Research Intern'],[500,'Research Assistant'],[1500,'Junior Researcher']
+ ]],
+ ['II · Research',[
+  [3200,'Associate Researcher'],[6000,'Researcher'],[10000,'Senior Researcher'],
+  [16000,'Lead Researcher'],[24000,'Principal Researcher'],[34000,'Research Fellow'],
+  [46000,'Senior Research Fellow'],[61000,'Distinguished Research Fellow']
+ ]],
+ ['III · Academia',[
+  [79000,'Assistant Professor'],[100000,'Associate Professor'],[125000,'Professor'],
+  [154000,'Senior Professor'],[187000,'Distinguished Professor'],[225000,'Academician'],
+  [268000,'Senior Academician'],[316000,'Distinguished Academician']
+ ]],
+ ['IV · Scientific Leadership',[
+  [370000,'Distinguished Scientist'],[430000,'Principal Scientist'],
+  [496000,'Executive Scientist'],[568000,'Chief Scientist']
+ ]],
+ ['V · Bureau Leadership',[
+  [646000,'Scientific Advisor'],[730000,'Senior Scientific Advisor'],[820000,'Chief Scientific Advisor'],
+  [914000,'Research Division Director'],[1010000,'Deputy Scientific Director'],
+  [1105000,'Scientific Director'],[1200000,'ASRB Director']
+ ]]
+]
+const ranks=stages.flatMap(([,entries])=>entries)
+const points=n=>n.toLocaleString('en-US')
+function standing(stats){
+ const score=stats.correct*20
+ const i=ranks.findLastIndex(([threshold])=>threshold<=score)
+ const current=ranks[i],stage=stages.find(([,entries])=>entries.includes(current))[0]
+ return {score,current,stage,next:ranks[i+1]}
+}
+function rankList(current){
+ return '<details class="rankList"><summary>Scientific ranks (31)</summary>'+
+ '<p>Each correct answer earns 20 lifetime points. Taking a break costs no points. These honorary quiz titles carry no academic credentials or administrative privileges.</p>'+
+ stages.map(([stage,entries])=>'<h4>'+stage+'</h4>'+entries.map(entry=>
+ '<div class="line"'+(entry===current?' aria-current="true"':'')+'><span>'+entry[1]+'</span><b>'+points(entry[0])+'</b></div>').join('')).join('')+'</details>'
+}
 const row=(a,b)=>'<div class=line><span>'+a+'</span><b>'+b+'</b></div>'
 let state,busy=false,identity=''
 async function deviceAction(action,credential){
@@ -61,14 +105,21 @@ if(state.google){
  $('auth').target='_self'
  $('auth').onclick=s?signOut:null
  if(!s){
- $('profile').innerHTML='<small>Guest session</small><h3>Save your progress</h3><p>Sign in before playing. Guest answers do not carry over.</p><label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input style="width:18px;height:18px;accent-color:#142b45" type=checkbox id=remember>Remember me</label><p style="margin-top:4px">Stay signed in on this browser. Use only on a private device.</p><div id=googleButton></div><p>ASRB stores your Google account identifier and quiz results. Your name and email are not saved.</p>'
+ $('profile').innerHTML='<small>Guest session</small><h3>Save your progress</h3><p>Sign in before playing. Guest answers do not carry over.</p><label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input style="width:18px;height:18px;accent-color:#142b45" type=checkbox id=remember>Remember me</label><p style="margin-top:4px">Stay signed in on this browser. Use only on a private device.</p><div id=googleButton></div><p>ASRB stores your Google account identifier and quiz results. Your name and email are not saved.</p>'+rankList()
  googleButton()
  return
  }
 }
-if(!s){$('profile').textContent='Guest session. Sign-in is currently unavailable.';return}
-const score=s.correct*20,i=ranks.findLastIndex(r=>r[0]<=score),next=ranks[i+1]
-$('profile').innerHTML='<small>My profile</small><h3>'+ranks[i][1]+'</h3>'+row('Lifetime points',score)+(next?'<progress value="'+score+'" max="'+next[0]+'"></progress><p>'+(next[0]-score)+' points to '+next[1]+'</p>':'')+row('Current streak',s.streak)+row('Best streak',s.best)+row('Completed days',s.days)+row('Correct answers',s.correct+' / '+s.total)+row('Accuracy',s.total?Math.round(100*s.correct/s.total)+'%':'—')+'<details><summary>Scientific ranks</summary>'+ranks.map(([n,r])=>row(r,n)).join('')+'</details>'
+if(!s){$('profile').innerHTML='Guest session. Sign-in is currently unavailable.'+rankList();return}
+const {score,current,stage,next}=standing(s)
+const promotion=next?
+ '<progress aria-label="Progress toward '+next[1]+'" value="'+(score-current[0])+'" max="'+(next[0]-current[0])+'"></progress>'+
+ '<p>'+points(next[0]-score)+' points to <strong>'+next[1]+'</strong></p>':
+ '<p>Highest rank reached. Your lifetime points keep growing.</p>'
+$('profile').innerHTML='<small>My profile · '+stage+'</small><h3>'+current[1]+'</h3>'+
+ row('Lifetime points',points(score))+promotion+
+ row('Current streak',s.streak)+row('Best streak',s.best)+row('Completed days',s.days)+
+ row('Correct answers',s.correct+' / '+s.total)+row('Accuracy',s.total?Math.round(100*s.correct/s.total)+'%':'—')+rankList(current)
 }
 function explanation(q,i){const good=q.answer===Number(state.picks[i]);return '<div class=review><strong>'+(good?'Correct · +20 points':'Answer · '+esc(q.options[q.answer]))+'</strong><p>'+esc(q.why)+'</p><a class=minor target="_blank" rel="noopener noreferrer" href="'+esc(q.url)+'">Source · '+esc(new URL(q.url).hostname)+' ↗</a></div>'}
 function draw(review=false){
@@ -82,7 +133,7 @@ else box.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>request({signed
 }
 function shareText({day,items,picks,hits,stats}){
  const grid=items.map((q,i)=>Number(picks[i])===q.answer?'🟩':'🟥').join('')
- const rank=stats?ranks[ranks.findLastIndex(([n])=>stats.correct*20>=n)][1]:''
+ const rank=stats?standing(stats).current[1]:''
  return ['🔬 ASRB Daily Five · '+day,grid,hits*20+'/100 points',...(stats?[rank+' · 🔥 '+stats.streak+' day streak']:[]),'Can you beat my score?','https://aartusscience.org/daily/'].join('\n')
 }
 function sharePanel(box){
