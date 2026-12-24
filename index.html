@@ -188,7 +188,7 @@ const order=$('#order'),since=$('#since'),until=$('#until'),reset=$('#resetBrief
 const size=20
 let page=1
 function normalize(s){
- return s.toLowerCase().replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9\p{Script=Han}]+/gu,' ').trim()
+ return s.toLowerCase().replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’']s\b/g,'').replace(/[^a-z0-9\p{Script=Han}\p{Script=Cyrillic}]+/gu,' ').trim()
 }
 const synonyms=[
  ['black hole','black holes','bh','smbh','smbhs','blackhole','blackholes'],
@@ -229,7 +229,7 @@ function score(item,phrase,words){
   return words.every(word=>local.includes(word))?(local.includes(phrase)?100:10):-1
  }
  let localRank=-1
- if(window.ALD?.active==='de'){
+ if(['de','ru'].includes(window.ALD?.active)){
   const local=normalize([window.ALD.t(item.title),window.ALD.t(divisions[item.topic])].filter(Boolean).join(' '))
   if(words.every(word=>local.includes(word)))localRank=local.includes(phrase)?100:15
  }
