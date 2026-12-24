@@ -138,7 +138,7 @@ const promotion=next?
 $('profile').innerHTML='<small>My profile · '+stage+'</small><h3>'+current[1]+'</h3>'+
  row('Lifetime points',points(score))+promotion+
  row('Current streak',s.streak)+row('Best streak',s.best)+row('Completed days',s.days)+
- row('Correct answers',s.correct+' / '+s.total)+row('Accuracy',s.total?Math.round(100*s.correct/s.total)+'%':'—')+rankList(current)
+ row(practice?'Answered in practice':'Answered this quiz',state.items.length?state.picks.length+' / 5':'—')+row('Lifetime accuracy',s.total?Math.round(100*s.correct/s.total)+'%':'—')+rankList(current)
 }
 function explanation(q,i){const good=q.answer===Number(state.picks[i]);return '<div class=review><strong>'+(good?(practice?'Correct':'Correct · +20 points'):'Answer · '+esc(q.options[q.answer]))+'</strong><p>'+esc(q.why)+'</p>'+(q.correction?'<p><b>Correction</b> '+esc(q.correction)+'</p>':'')+'<a class=minor target="_blank" rel="noopener noreferrer" href="'+esc(q.url)+'">Source · '+esc(new URL(q.url).hostname)+' ↗</a></div>'}
 function draw(review=false){
