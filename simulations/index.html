@@ -49,6 +49,10 @@
 #sliders input{height:32px;margin:0 0 6px;cursor:pointer}
 #reading{font-size:clamp(1.5rem,2.6vw,2.2rem);margin:8px 0}
 #restore{border-radius:8px;margin:0;padding:9px 14px}
+.why{margin:24px 0;padding:16px 20px;background:#eaf2f6;border-left:4px solid #226487;border-radius:0 10px 10px 0}
+.why h2{margin:0 0 8px;font-size:1.4rem}
+.why p{max-width:75ch;margin:0;line-height:1.6}
+.why p+p{margin-top:10px;color:#144564}
 #notes{display:grid;grid-template-columns:1fr 1.5fr;gap:32px;margin:28px 0 40px;border-bottom:1px solid #bdc8d0;padding-bottom:12px}
 #notes h2{margin-bottom:8px}
 @media(max-width:760px){#bench,#notes{grid-template-columns:100%;gap:16px}#bench{padding:16px}#experiments button{font-size:14px;padding:10px}#bench svg{max-height:280px}#prompt{margin-bottom:16px}.hero h1{font-size:2.2rem}}
@@ -75,6 +79,7 @@
 <div aria-live="polite"><output id="reading"></output><p id="explain"></p></div>
 <button id="restore">Reset experiment</button></div>
 </section>
+<section class="why"><h2>Why this happens</h2><p id="labWhy"></p><p id="labExample"></p></section>
 <div id="notes"><div><h2>Try this</h2><p id="try"></p></div><div><h2>How the model works</h2><p id="model"></p></div></div>
 <h2>More what-if experiments</h2>
 <script>
@@ -140,6 +145,25 @@ const rho=p*1000/(287.05*(273.15+t))
 return [path('M75 25H325V275H75Z',ice,2)+series(Math.round(rho*100),i=>dot(82+236*(i*.754877666%1),32+236*(i*.56984029%1),3,ice)),rho.toFixed(3)+' kg/m³','Higher pressure packs more air into the same space. At constant pressure, warmer air is less dense.']
 }]
 ]
+const reasons={
+'Mach cone':m=>[
+'Each sound pulse spreads through the air at the same speed, even after the aircraft moves on. The blue circles are snapshots of those pulses. Their centres show where the nose was when it sent them out.',
+m<1?'While a pulse travels 100 m, the nose travels '+Math.round(m*100)+' m. That leaves the front of the pulse '+Math.round((1-m)*100)+' m ahead of the nose.':
+m===1?'While a pulse travels 100 m, the nose also travels 100 m. That is why the forward edges of all the circles meet at the nose.':
+'While a pulse spreads 100 m, the nose travels '+Math.round(m*100)+' m. The coral lines just touch the circles. Increasing Mach stretches the trail farther back for the same spread, so the cone gets narrower.'],
+'Black hole':m=>[
+'The event horizon is the boundary beyond which even light cannot escape to the outside universe. In this model, the horizon forms at a fixed ratio of mass to radius. Packing twice the mass inside twice the radius gives the same ratio.',
+'Each extra Sun’s worth of mass adds about 2.95 km to the radius. At '+m+' solar masses, the full distance across the diagram’s black disc is about '+(m*2*2.95325).toFixed(1)+' km. The coral line covers only half of it.'],
+'Gravity':(g,h)=>[
+'The blue dots mark equal amounts of time. They spread apart because gravity keeps adding speed. If the fall lasts a full second, the ball travels three times as far in the second half of that second as in the first half.',
+'At this gravity a falling ball gains '+(g/2).toFixed(2)+' m/s every half-second until impact. '+(h<=25?'Raise the height from '+h+' to '+4*h+' m':'Compare drops from 20 m and 80 m')+' at the same gravity. Four times the height takes only twice the time.'],
+'Solar system':(m,a,b)=>[
+'The outer planet has a longer path to travel. It also feels a weaker pull from the star, so it moves more slowly in its circular orbit. Both effects lengthen its year.',
+'The coral orbit is '+(b/a).toFixed(2)+' times as wide as the blue one. In one blue year, the coral planet completes about '+(100*(a/b)**1.5).toFixed(1)+'% of a lap. Change only the star’s mass and both periods change in the same proportion.'],
+'Atmosphere':(p,t)=>[
+'Air pressure comes from molecules hitting a surface. Warmer molecules move faster on average and transfer more momentum in each collision. If pressure stays fixed as the air warms, fewer molecules are needed in each cubic metre.',
+'At '+t+' °C, '+(p<=100?'raise the pressure from '+p+' to '+2*p+' kPa to double':'lower the pressure from '+p+' to '+Math.floor(p/2)+' kPa to '+(p%2?'roughly ':'')+'halve')+' the air mass in the box. The dot count is rounded.']
+}
 function openLab(i){
 const [name,field,title,controls,challenge,model,key,draw]=labs[i]
 Array.from(get('experiments').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
@@ -161,6 +185,9 @@ s.setAttribute('aria-valuetext',s.value+unit)
 return +s.value
 })
 const [svg,value,meaning]=draw(...values)
+const [why,example]=reasons[name](...values)
+get('labWhy').textContent=why
+get('labExample').textContent=example
 get('drawing').innerHTML=svg
 get('reading').textContent=value
 get('explain').textContent=meaning
@@ -181,6 +208,7 @@ openLab(0)
 <div class="controls" id="cases"></div>
 <section class="lab"><svg viewBox="0 0 360 250" aria-hidden="true"><defs><radialGradient id="globe" cx=".25" cy=".25" r=".75"><stop stop-color="#98e9ff"/><stop offset="1" stop-color="#174675"/></radialGradient></defs><g id="scene"></g></svg>
 <div><h2 id="question"></h2><label for="dial" id="label"></label><input type="range" id="dial" min="0"><div aria-live="polite"><output id="result"></output><p id="meaning"></p></div><button id="reset">Reset experiment</button></div></section>
+<section class="why"><h2>Why this happens</h2><p id="caseWhy"></p><p id="caseExample"></p></section>
 <h2>Model assumptions</h2><p id="assumption"></p><a id="more"></a>
 <script>
 (()=>{
@@ -190,6 +218,20 @@ const cases=[
 ['Sun disappears','When would daylight end?','Seconds since disappearance',700,240,' s','A thought experiment in which sunlight abruptly shuts off. Light crosses one astronomical unit in about 499 seconds. The model ignores the size of the Sun and changes in Earth’s distance.','/tools','Try the light travel calculator'],
 ['Double pressure','What if air pressure doubled?','Surface pressure',200,200,'% of standard','Force on one square metre with a vacuum on the other side, using 101,325 Pa at standard pressure. At constant temperature and composition, ideal gas density scales with pressure. Equal pressures on both sides cancel.','/tools','Explore the flight calculators'],
 ['First contact','When could an answer arrive?','Distance to a hypothetical transmitter',100,12,' light-years','Earth sends a message today. A stationary civilization replies immediately on receipt. Both signals travel at light speed. The diagram shows one round trip with distance scaled to 100 light-years.','/tools','Compare light travel times']]
+const reasons={
+'Earth stops':x=>[
+'Imagine standing on a spinning merry-go-round. Near the rim you travel farther each turn than someone near the centre. Earth works the same way. If the ground suddenly stopped, inertia would keep you moving east until a force changed your motion.',
+x===90?'At the pole you are on the rotation axis, so there is no eastward speed to carry over.':x===0?'At the equator you travel the widest circle. Move to 60° north and the circle is half as wide, so the initial speed is halved.':'At '+x+'° north, your circle around the axis is about '+(100*Math.cos(x*Math.PI/180)).toFixed(1)+'% as long as the equator. You complete it in the same time, so your speed is the same percentage of the equatorial speed.'],
+'Sun disappears':x=>[
+'When you switch off a lamp, the light already on its way to your eyes keeps travelling. Across a room the delay is tiny. Across the average Earth–Sun distance, the last sunlight takes about 8 minutes and 19 seconds to arrive.',
+x<499?'At '+x+' seconds, the last light has covered about '+(100*x/499).toFixed(1)+'% of the trip. Earlier light is still arriving, so an observer on Earth has no visible warning.':'The last direct sunlight '+(x===499?'has just arrived.':'arrived '+(x-499)+' seconds ago.')+' The oceans, land and air still hold thermal energy, so Earth would cool gradually.'],
+'Double pressure':x=>[
+'Each air molecule gives a surface a tiny push when it bounces off. At the same temperature, doubling the number of molecules in a given volume doubles the collision rate and the average force on each square metre.',
+'Picture a window with '+x+'% of standard pressure outside. The reading assumes a vacuum inside. If the inside also had '+x+'% of standard pressure, the two pushes would balance and the net air force would be zero.'],
+'First contact':x=>[
+'A light-year measures distance. Radio waves travel at the speed of light in vacuum, so each light-year adds a year to the outward journey and another to the return. The other side cannot answer a question it has yet to receive.',
+'Send the question in year 0 and it arrives in year '+x+'. Even an instant answer reaches Earth only in year '+2*x+'. If they spend five years preparing a reply, it arrives in year '+(2*x+5)+'.']
+}
 let active=0
 const circle=(x,r,c)=>'<circle cx="'+x+'" cy="125" r="'+r+'" fill="'+c+'"/>'
 const line=(x,y,u,v)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#ff907a" stroke-width="3"/>'
@@ -217,6 +259,9 @@ b='The message reaches them after '+x+' years. Their reply takes another '+x+' y
 let end=40+x*2.8
 g=line(40,110,end,110)+line(end,140,40,140)+circle(40,19,'url(#globe)')+circle(end,15,'#ffd193')
 }
+const [why,example]=reasons[cases[active][0]](x)
+$('caseWhy').textContent=why
+$('caseExample').textContent=example
 $('scene').innerHTML=g;$('result').textContent=a;$('meaning').textContent=b
 }
 function choose(i){
