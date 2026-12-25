@@ -1,10 +1,22 @@
-/* ALD: accessible, scoped controls; never cover the page or trap focus. */
+/* Keep the page out of the first paint while the deferred language picker initializes.
+   If the script fails, reveal content in a single step. No transition on the dialog. */
+@media (scripting:enabled){
+ html:has(head script[src="/assets/ald/ald.js"]):not(:has(#ald-welcome)) body{animation:ald-fallback 0s 2s backwards}
+ @keyframes ald-fallback{from{visibility:hidden}to{visibility:visible}}
+}
+html.ald-reserve-scrollbar{scrollbar-gutter:stable}
+html:has(#ald-welcome[open]){overflow:hidden}
+dialog.ald-panel::backdrop{background:rgb(4 16 32 / 30%);overscroll-behavior:contain}
+.ald-panel button{position:static;float:none;margin:0;top:auto}
+.ald-panel .ald-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ald-panel .ald-choices button{min-width:0;overflow-wrap:anywhere}
+.ald-panel .ald-status:empty{display:none}
 .ald-switch { display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 12px;border:1px solid #8da7bc;border-radius:7px;background:transparent;color:inherit;font:inherit;font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap;flex:none;max-width:100%; }
 .ald-switch:hover,.ald-switch:focus-visible { background:#d5e8f21b;outline:2px solid #84b9e4;outline-offset:2px; }
 .ald-switch svg { flex:none;width:18px;height:18px; }
 .ald-standalone { display:flex;justify-content:flex-end;padding:6px max(12px,5%);color:#14324b;background:#f0f6fa; }
 .ald-panel[hidden],.ald-translation-note[hidden] { display:none!important; }
-.ald-panel { box-sizing:border-box;width: min(100% - 24px, 600px);margin:18px auto;padding:20px;background:#f5faff;color:#162e43;border:1px solid #b9d0e0;border-radius:14px;box-shadow:0 4px 16px #122f4814;font:inherit;text-align:left;position:relative;overflow-wrap:anywhere; }
+.ald-panel { box-sizing:border-box;width:min(100% - 32px,460px);max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;inset:0;margin:auto;padding:20px;background:#f5faff;color:#162e43;border:1px solid #b9d0e0;border-radius:14px;box-shadow:0 4px 16px #122f4814;font:inherit;text-align:left;position:fixed;overflow-wrap:anywhere; }
 .ald-panel *{box-sizing:border-box;}
 .ald-panel h2{font:700 clamp(20px,4.9vw,26px)/1.3 system-ui,sans-serif;color:#12334e;margin:0 35px 8px 0;}
 .ald-panel p{font:inherit;font-size:15px;line-height:1.55;margin:8px 0;color:#35536a;}

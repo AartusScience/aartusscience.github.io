@@ -127,8 +127,22 @@ function updateControl(){
  if(active==='de')notice.textContent='Deutsch · ALD übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
  if(active==='ru')notice.textContent='Русский · Материалы переводятся автоматически с помощью ALD. Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
 }
-function closePanel(remember=true,focus=false){panel.hidden=true;langButton.setAttribute('aria-expanded','false');if(remember&&!supported.includes(storage.get()))storage.set('dismissed');if(focus)langButton.focus();}
-function openPanel(focus=false){chosen=active;renderPanel();panel.hidden=false;langButton.setAttribute('aria-expanded','true');if(focus)panel.querySelector('[data-language="'+chosen+'"]').focus();}
+function closePanel(remember=true,focus=false){
+ if(remember&&panel.open){epoch++;panel.querySelector('.ald-status').textContent=''}
+ if(panel.open)panel.close();
+ document.documentElement.classList.remove('ald-reserve-scrollbar');
+ panel.hidden=true;
+ langButton.setAttribute('aria-expanded','false');
+ if(remember&&!supported.includes(storage.get()))storage.set('dismissed');
+ if(focus)langButton.focus({preventScroll:true});
+}
+function openPanel(){
+ chosen=active;renderPanel();panel.hidden=false;
+ if(innerWidth>document.documentElement.clientWidth)document.documentElement.classList.add('ald-reserve-scrollbar');
+ panel.showModal();
+ langButton.setAttribute('aria-expanded','true');
+ panel.querySelector('[data-language="'+chosen+'"]').focus({preventScroll:true});
+}
 async function changeLanguage(lang,{persist=true,hide=true}={}){
  if(!supported.includes(lang))return;const token=++epoch;const status=panel.querySelector('.ald-status');
  let data; if(lang!=='en'){status.textContent=msg[lang].loading;try{data=await getData(lang)}catch{if(token===epoch)status.textContent=msg[lang].failed;return;}}
@@ -141,19 +155,29 @@ function init(){
  langButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Language</span>';
  langButton.setAttribute('aria-expanded','false');langButton.setAttribute('aria-controls','ald-welcome');
  if(nav)nav.append(langButton);else{const wrap=make('div','','ald-standalone');wrap.dataset.aldSkip='';wrap.append(langButton);header?header.after(wrap):document.body.prepend(wrap)}
- panel=make('section','','ald-panel');panel.id='ald-welcome';panel.dataset.aldSkip='';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','ald-title');
+ panel=make('dialog','','ald-panel');panel.id='ald-welcome';panel.dataset.aldSkip='';panel.hidden=true;langButton.setAttribute('aria-haspopup','dialog');panel.setAttribute('aria-labelledby','ald-title');
  panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言 / Deutsch / Русский"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button><button type="button" data-language="de" lang="de">Deutsch</button><button type="button" data-language="ru" lang="ru">Русский</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
  if(header)header.after(panel);else document.body.prepend(panel);
  notice=make('aside','','ald-translation-note');notice.dataset.aldSkip='';notice.hidden=true;
  panel.after(notice);
- langButton.onclick=()=>panel.hidden?openPanel(true):closePanel(true,true);
+ langButton.onclick=()=>panel.hidden?openPanel():closePanel(true,true);
  panel.querySelector('.ald-close').onclick=panel.querySelector('.ald-later').onclick=()=>closePanel(true,true);
  panel.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{chosen=b.dataset.language;renderPanel()});
  panel.querySelector('.ald-go').onclick=()=>changeLanguage(chosen);
- panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePanel(true,true)}});
+ panel.addEventListener('cancel',e=>{e.preventDefault();closePanel(true,true)});
+ function outside(e){
+  const r=panel.getBoundingClientRect();
+  return e.target===panel&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
+ }
+ let backdropPress=false;
+ panel.addEventListener('pointerdown',e=>{backdropPress=outside(e)});
+ panel.addEventListener('click',e=>{if(backdropPress&&outside(e))closePanel(true,true);backdropPress=false});
  updateControl();const saved=storage.get();
  if(saved==='zh'||saved==='de'||saved==='ru')changeLanguage(saved,{persist:false,hide:false});
- else if(saved!=='en'&&saved!=='dismissed')openPanel();
+ else if(saved!=='en'&&saved!=='dismissed'){
+  storage.set('dismissed');
+  if(storage.get()==='dismissed')openPanel();
+ }
  const observer=new MutationObserver(records=>{
   if(active==='en')return;for(const r of records){
    if(r.type==='characterData')applyText(r.target);
