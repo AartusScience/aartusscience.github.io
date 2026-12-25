@@ -16,6 +16,11 @@ main{padding:50px 0}small{font:bold 12px monospace;letter-spacing:1.5px;color:#a
 .panel{gap:0}.display{padding:30px;font-size:16px}.reading{justify-content:space-between;gap:5px;padding:9px 0;border-bottom:1px solid #364860;color:#c7d7eb}.reading strong{color:white;font-variant-numeric:tabular-nums}.reading:first-child{display:block}.reading:first-child strong{display:block;color:#ff9886;font:normal clamp(29px,4vw,46px) Georgia;margin:6px 0}.reading i{display:block;background:#ff9886;height:3px}
 input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:white}input{display:block;width:100%;padding:12px;font-size:22px;margin:6px 0 16px}button{padding:8px 12px;margin:6px 5px 0 0;cursor:pointer;font-size:15px;border-radius:24px}button:hover{color:white;background:#112945}.notes{gap:6%;grid-template-columns:1.7fr 1fr}.notes a{display:block;padding:12px 0}.notes aside a{border-bottom:1px solid #ccd2db}footer{border-top:1px solid #adb6bf;justify-content:space-between}
 @media(max-width:720px){.panel,.cards,.notes{grid-template-columns:minmax(0,1fr);gap:14px}.panel{gap:0}main{padding:26px 0}.controls,.display,.cards a{padding:19px}nav{font-size:13px;gap:10px}.brand{font-size:19px}svg{width:31px}.intro{font-size:19px}}
+#calculate{width:100%;margin:12px 0 18px;min-height:48px;background:#142b45;color:white;border:0;font-weight:bold;cursor:pointer}
+#calculate:hover{background:#214569}
+#calculate span{display:none}
+html:lang(en) #calculate .en,html:lang(zh) #calculate .zh,html:lang(de) #calculate .de,html:lang(ru) #calculate .ru{display:inline}
+#readings{scroll-margin-top:16px}
 </style><style>#primary{display:flex;position:relative;z-index:10;align-items:center;justify-content:flex-start;flex-wrap:nowrap;width:min(88%,1260px);margin:auto;gap:clamp(16px,3vw,44px);height:76px;padding:0;color:white;font:1rem Arial,sans-serif;border:0}
 #primary a,#primary summary{display:flex;align-items:center;min-height:44px;font:inherit;letter-spacing:normal;text-decoration:none;color:inherit;text-transform:none}
 #primary .identity{margin-right:auto;font:bold 1.7rem Arial;letter-spacing:2px;gap:9px}
@@ -49,7 +54,7 @@ input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:whit
  document.addEventListener('focusin',e=>{if(!menu.contains(e.target))menu.open=false})
  document.addEventListener('keydown',e=>{if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}})
  })()</script></header><main><small><a href="/tools/">Science tools</a> &nbsp; / &nbsp; Flight</small><h1>Mach speed calculator</h1><p class="intro">Convert Mach number to km/h, mph, knots and m/s at a chosen altitude. See how air temperature changes the speed of sound.</p>
- <div class="panel"><div class="controls"><label>Mach number<input aria-label="Mach number" type="number" min="0" max="10" required step="any" value="1"></label><label>Altitude (ft)<input aria-label="Altitude (ft)" type="number" min="0" max="65616" required step="any" value="35000"></label><small>Try an example</small><div><button type="button">Cruise</button><button type="button">Sea level</button><button type="button">Mach 2</button></div><noscript>Enable JavaScript to change the example.</noscript></div>
+ <div class="panel"><div class="controls"><label>Mach number<input aria-label="Mach number" type="number" min="0" max="10" required step="any" value="1"></label><label>Altitude (ft)<input aria-label="Altitude (ft)" type="number" min="0" max="65616" required step="any" value="35000"></label><button type="button" id="calculate" hidden aria-controls="readings" data-ald-skip><span class="en">Calculate</span><span class="zh">计算</span><span class="de">Berechnen</span><span class="ru">Рассчитать</span></button><small>Try an example</small><div><button type="button">Cruise</button><button type="button">Sea level</button><button type="button">Mach 2</button></div><noscript>Enable JavaScript to change the example.</noscript></div>
  <div class="display" id="readings" aria-live="polite" aria-atomic="true"><div class="reading"><span>True airspeed</span><strong>1,067.5 km/h</strong></div><div class="reading"><span>Miles per hour</span><strong>663.33 mph</strong></div><div class="reading"><span>Knots</span><strong>576.42 kt</strong></div><div class="reading"><span>Metres per second</span><strong>296.53 m/s</strong></div><div class="reading"><span>Local sound speed</span><strong>296.53 m/s</strong></div><div class="reading"><span>Air temperature</span><strong>-54.342 °C</strong></div></div></div>
  <div class="notes"><article><h2>How fast is Mach 1 at 35,000 feet?</h2><p>At 35,000 ft the model gives an air temperature near −54 °C. Sound travels at about 297 m/s there, so Mach 1 is about 1,068 km/h. Select Sea level and the same Mach number gives 1,225 km/h.</p><h3>How it works</h3><p>Multiply Mach number by √(1.4 × 287.05 × T), where T is air temperature in kelvin. This simplified standard atmosphere cools by 6.5 K per kilometre from 288.15 K to 216.65 K at 11 km, then holds steady to 20 km. Actual weather varies. Wind changes ground speed.</p><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/role-of-the-mach-number/">NASA Glenn · Mach number ↗</a></article>
  <aside><small>Research archive</small><a href="/research/asrb-017-how-quiet-must-supersonic-flight-be-over-land/">How quiet must supersonic flight be over land? ↗</a><h3>More calculators</h3><a href="/tools/weight-on-other-planets/">Weight on other planets →</a><a href="/tools/orbital-period-calculator/">Earth orbit calculator →</a><a href="/tools/light-travel-time/">Light travel time calculator →</a></aside></div>
@@ -60,7 +65,22 @@ input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:whit
   box.innerHTML=invalid?'Enter a value between '+invalid.min+' and '+invalid.max+' for '+invalid.getAttribute('aria-label')+'.':results(solve(...inputs.map(x=>x.valueAsNumber)))
  }
  inputs.forEach(x=>x.oninput=update)
- document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{inputs.forEach((x,j)=>x.value=presets[i][j+1]);update()})
+ const calculate=document.getElementById('calculate')
+ function showResults(){
+  update()
+  const invalid=inputs.find(x=>!x.validity.valid)
+  if(invalid){invalid.focus();invalid.reportValidity();return}
+  inputs.forEach(x=>x.blur())
+  box.tabIndex=-1
+  box.focus({preventScroll:true})
+  requestAnimationFrame(()=>box.scrollIntoView({block:'start'}))
+ }
+ calculate.onclick=showResults
+ calculate.hidden=false
+ inputs.forEach(x=>x.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();showResults()}
+ }))
+ document.querySelectorAll('.controls > div > button').forEach((b,i)=>b.onclick=()=>{inputs.forEach((x,j)=>x.value=presets[i][j+1]);update()})
  update()
 })(function(m,h){const t=Math.max(216.65,288.15-.0065*h*.3048),a=Math.sqrt(1.4*287.05*t),v=m*a
  return [['True airspeed',v*3.6,'km/h'],['Miles per hour',v/.44704,'mph'],['Knots',v/.514444444,'kt'],['Metres per second',v,'m/s'],['Local sound speed',a,'m/s'],['Air temperature',t-273.15,'°C']]},function results(rows){

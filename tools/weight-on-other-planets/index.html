@@ -16,6 +16,11 @@ main{padding:50px 0}small{font:bold 12px monospace;letter-spacing:1.5px;color:#a
 .panel{gap:0}.display{padding:30px;font-size:16px}.reading{justify-content:space-between;gap:5px;padding:9px 0;border-bottom:1px solid #364860;color:#c7d7eb}.reading strong{color:white;font-variant-numeric:tabular-nums}.reading:first-child{display:block}.reading:first-child strong{display:block;color:#ff9886;font:normal clamp(29px,4vw,46px) Georgia;margin:6px 0}.reading i{display:block;background:#ff9886;height:3px}
 input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:white}input{display:block;width:100%;padding:12px;font-size:22px;margin:6px 0 16px}button{padding:8px 12px;margin:6px 5px 0 0;cursor:pointer;font-size:15px;border-radius:24px}button:hover{color:white;background:#112945}.notes{gap:6%;grid-template-columns:1.7fr 1fr}.notes a{display:block;padding:12px 0}.notes aside a{border-bottom:1px solid #ccd2db}footer{border-top:1px solid #adb6bf;justify-content:space-between}
 @media(max-width:720px){.panel,.cards,.notes{grid-template-columns:minmax(0,1fr);gap:14px}.panel{gap:0}main{padding:26px 0}.controls,.display,.cards a{padding:19px}nav{font-size:13px;gap:10px}.brand{font-size:19px}svg{width:31px}.intro{font-size:19px}}
+#calculate{width:100%;margin:12px 0 18px;min-height:48px;background:#142b45;color:white;border:0;font-weight:bold;cursor:pointer}
+#calculate:hover{background:#214569}
+#calculate span{display:none}
+html:lang(en) #calculate .en,html:lang(zh) #calculate .zh,html:lang(de) #calculate .de,html:lang(ru) #calculate .ru{display:inline}
+#readings{scroll-margin-top:16px}
 </style><style>#primary{display:flex;position:relative;z-index:10;align-items:center;justify-content:flex-start;flex-wrap:nowrap;width:min(88%,1260px);margin:auto;gap:clamp(16px,3vw,44px);height:76px;padding:0;color:white;font:1rem Arial,sans-serif;border:0}
 #primary a,#primary summary{display:flex;align-items:center;min-height:44px;font:inherit;letter-spacing:normal;text-decoration:none;color:inherit;text-transform:none}
 #primary .identity{margin-right:auto;font:bold 1.7rem Arial;letter-spacing:2px;gap:9px}
@@ -49,7 +54,7 @@ input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:whit
  document.addEventListener('focusin',e=>{if(!menu.contains(e.target))menu.open=false})
  document.addEventListener('keydown',e=>{if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}})
  })()</script></header><main><small><a href="/tools/">Science tools</a> &nbsp; / &nbsp; Gravity</small><h1>Weight on other planets</h1><p class="intro">Enter a mass in kilograms to compare its weight on all eight planets. See the force in newtons and the equivalent reading on an Earth scale.</p>
- <div class="panel"><div class="controls"><label>Mass (kg)<input aria-label="Mass (kg)" type="number" min="0.01" max="1000000" required step="any" value="10"></label><small>Try an example</small><div><button type="button">Backpack</button><button type="button">Spacesuit</button><button type="button">Rover</button></div><noscript>Enable JavaScript to change the example.</noscript></div>
+ <div class="panel"><div class="controls"><label>Mass (kg)<input aria-label="Mass (kg)" type="number" min="0.01" max="1000000" required step="any" value="10"></label><button type="button" id="calculate" hidden aria-controls="readings" data-ald-skip><span class="en">Calculate</span><span class="zh">计算</span><span class="de">Berechnen</span><span class="ru">Рассчитать</span></button><small>Try an example</small><div><button type="button">Backpack</button><button type="button">Spacesuit</button><button type="button">Rover</button></div><noscript>Enable JavaScript to change the example.</noscript></div>
  <div class="display" id="readings" aria-live="polite" aria-atomic="true"><div class="reading"><span>Weight on Mars</span><strong>37.1 N</strong></div><div class="reading"><span>Earth scale on Mars</span><strong>3.7857 kg</strong></div><div class="reading"><span>Mercury</span><strong>37 N</strong><i style="width:14.925373134328359%"></i></div><div class="reading"><span>Venus</span><strong>88.7 N</strong><i style="width:35.78055667607906%"></i></div><div class="reading"><span>Earth</span><strong>98 N</strong><i style="width:39.532069382815656%"></i></div><div class="reading"><span>Mars</span><strong>37.1 N</strong><i style="width:14.965711980637355%"></i></div><div class="reading"><span>Jupiter</span><strong>247.9 N</strong><i style="width:100%"></i></div><div class="reading"><span>Saturn</span><strong>104.4 N</strong><i style="width:42.11375554659137%"></i></div><div class="reading"><span>Uranus</span><strong>88.7 N</strong><i style="width:35.78055667607906%"></i></div><div class="reading"><span>Neptune</span><strong>111.5 N</strong><i style="width:44.97781363453005%"></i></div></div></div>
  <div class="notes"><article><h2>How much would you weigh on Mars?</h2><p>A 10 kg backpack weighs 98 N on Earth and 37.1 N on Mars. An Earth-calibrated spring scale would read about 3.79 kg on Mars. The backpack still has 10 kg of mass, so it takes just as much force to accelerate it horizontally in free space.</p><h3>How it works</h3><p>Weight equals mass times gravitational acceleration. The bars use JPL’s equatorial gravity values, with Jupiter as the longest bar. For giant planets the comparison uses a reference level in the atmosphere because there is no solid surface to stand on.</p><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">NASA JPL · Planetary physical parameters ↗</a></article>
  <aside><small>Research archive</small><a href="/research/asrb-018-how-can-we-land-much-heavier-spacecraft-on-mars/">How can we land much heavier spacecraft on Mars? ↗</a><h3>More calculators</h3><a href="/tools/mach-speed-calculator/">Mach speed calculator →</a><a href="/tools/orbital-period-calculator/">Earth orbit calculator →</a><a href="/tools/light-travel-time/">Light travel time calculator →</a></aside></div>
@@ -60,7 +65,22 @@ input,button{font:inherit;color:inherit;border:1px solid #9aaabc;background:whit
   box.innerHTML=invalid?'Enter a value between '+invalid.min+' and '+invalid.max+' for '+invalid.getAttribute('aria-label')+'.':results(solve(...inputs.map(x=>x.valueAsNumber)))
  }
  inputs.forEach(x=>x.oninput=update)
- document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{inputs.forEach((x,j)=>x.value=presets[i][j+1]);update()})
+ const calculate=document.getElementById('calculate')
+ function showResults(){
+  update()
+  const invalid=inputs.find(x=>!x.validity.valid)
+  if(invalid){invalid.focus();invalid.reportValidity();return}
+  inputs.forEach(x=>x.blur())
+  box.tabIndex=-1
+  box.focus({preventScroll:true})
+  requestAnimationFrame(()=>box.scrollIntoView({block:'start'}))
+ }
+ calculate.onclick=showResults
+ calculate.hidden=false
+ inputs.forEach(x=>x.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();showResults()}
+ }))
+ document.querySelectorAll('.controls > div > button').forEach((b,i)=>b.onclick=()=>{inputs.forEach((x,j)=>x.value=presets[i][j+1]);update()})
  update()
 })(function(m){return [['Weight on Mars',3.71*m,'N'],['Earth scale on Mars',3.71*m/9.8,'kg'],...Object.entries({Mercury:3.70,Venus:8.87,Earth:9.8,Mars:3.71,Jupiter:24.79,Saturn:10.44,Uranus:8.87,Neptune:11.15}).map(([k,g])=>[k,m*g,'N',100*g/24.79])]},function results(rows){
  return rows.map(([name,value,unit,bar])=>'<div class="reading"><span>'+name+'</span><strong>'+value.toLocaleString('en-US',{maximumSignificantDigits:5})+' '+unit+'</strong>'+(bar?'<i style="width:'+bar+'%"></i>':'')+'</div>').join('')
