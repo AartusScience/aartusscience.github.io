@@ -15,6 +15,21 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda err: errors.append(str(err)))
         page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base+'/') else r.abort())
         page.goto(base+'/')
+        welcome = page.locator('#ald-welcome')
+        assert welcome.is_visible() and welcome.evaluate("el => el.matches(':modal')")
+        banner = page.locator('h1').first.bounding_box()
+        if width == 390:
+            page.mouse.click(4, 4)
+        else:
+            welcome.locator('.ald-later').click()
+        assert welcome.is_hidden()
+        assert page.locator('h1').first.bounding_box() == banner
+        page.reload()
+        assert welcome.is_hidden()
+        page.locator('.ald-switch').click()
+        assert welcome.is_visible()
+        page.keyboard.press('Escape')
+        assert welcome.is_hidden()
         assert page.locator('#list .row').count() > 0
         page.locator('#term').fill('ASRB-006')
         page.locator('#term').press('Enter')
