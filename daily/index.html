@@ -157,26 +157,40 @@ if(review)$('next').onclick=()=>{draw();box.scrollIntoView({block:'start'});box.
 else box.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>practice?checkPractice(j):request({signed:state.signed,deviceTag:state.deviceTag,choice:j,day:state.day,index:i,previous:picks}))
 }
 function shareText({day,items,picks,hits,stats}){
+ const t=s=>window.ALD?.t(s)??s
  const grid=items.map((q,i)=>Number(picks[i])===q.answer?'🟩':'🟥').join('')
- const rank=stats?standing(stats).current[1]:''
- return ['🔬 ASRB Daily Five · '+day,grid,hits*20+'/100 points',...(stats?[rank+' · 🔥 '+stats.streak+' day streak']:[]),'Can you beat my score?','https://aartusscience.org/daily/'].join('\n')
+ const rank=stats?t(standing(stats).current[1]):''
+ let streak=''
+ if(stats){
+  const days=stats.streak,lang=window.ALD?.active||'en'
+  const plural=new Intl.PluralRules(lang).select(days)
+  const key=plural==='one'?'{days} day streak':'{days} day streak ('+plural+')'
+  let label=t(key)
+  if(label===key)label=plural==='one'?t('{days} day streak'):lang==='en'?'{days} day streak':t('{days} day streak (other)')
+  if(label.includes(' (other)'))label='{days} day streak'
+  streak=label.replace('{days}',days)
+ }
+ return ['🔬 ASRB '+t('Daily Five')+' · '+day,grid,t('{points}/100 points').replace('{points}',hits*20),...(stats?[rank+' · 🔥 '+streak]:[]),t('Can you beat my score?'),'https://aartusscience.org/daily/'].join('\n')
 }
 function sharePanel(box){
  const section=document.createElement('section')
  section.className='sharing'
- const text=shareText(state)
- section.innerHTML='<small>Share your score</small><p id="preview"></p><div class="actions"><button id="share">Share results</button><button id="copy">Copy results</button></div><span role="status" id="notice"></span>'
+ section.innerHTML='<small>Share your score</small><p id="preview" data-ald-skip></p><div class="actions"><button id="share">Share results</button><button id="copy">Copy results</button></div><span role="status" id="notice"></span>'
  box.append(section)
- $('preview').textContent=text
+ $('preview').textContent=shareText(state)
  const manual=()=>{const range=document.createRange();range.selectNodeContents($('preview'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);$('notice').textContent='Select Copy to save the highlighted result.'}
  $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(text);$('notice').textContent='Copied. No answers included.'}catch{manual()}
+  try{await navigator.clipboard.writeText(shareText(state));$('notice').textContent='Copied. No answers included.'}catch{manual()}
  }
  if(!navigator.share)$('share').remove()
  else $('share').onclick=async()=>{
-  try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')$('notice').textContent='Sharing unavailable. Try Copy results.'}
+  try{await navigator.share({text:shareText(state)})}catch(e){if(e.name!=='AbortError')$('notice').textContent='Sharing unavailable. Try Copy results.'}
  }
 }
+window.addEventListener('ald:languagechange',()=>{
+ const preview=$('preview')
+ if(preview)preview.textContent=shareText(state)
+})
 const api='https://asrb.aartusscience.chatgpt.site/api/daily'
 let selected='',practice=null,dates=[],months=[]
 const monthName=m=>new Date(m+'-01T12:00Z').toLocaleDateString('en-CA',{year:'numeric',month:'long',timeZone:'UTC'})

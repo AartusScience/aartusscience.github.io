@@ -46,7 +46,7 @@
   "Independent science project": "Независимый научный проект",
   "Aartus Scientific": "Aartus Scientific",
   "Research Bureau": "Research Bureau",
-  "Aartus Scientific Research Bureau": "Aartus Scientific Research Bureau",
+  "Aartus Scientific Research Bureau": "Научно-исследовательское бюро «Аартус»",
   "ASRB — Aartus Scientific Research Bureau": "ASRB — Aartus Scientific Research Bureau",
   "Explore science questions, the evidence behind them and what we still don’t know.": "Исследуйте научные вопросы, изучайте доказательства и узнавайте, какие тайны ещё предстоит раскрыть.",
   "Search topics or questions": "Что хотите узнать?",
@@ -298,5 +298,16 @@
   "ASRB uses GoatCounter to count approximate visits to public science pages and understand which content is useful.": "ASRB использует GoatCounter для приблизительного подсчёта посещений общедоступных научных страниц, чтобы понять, какие материалы полезны.",
   "ASRB sends only the page path to GoatCounter, without query strings, referring URLs, account details, analytics cookies or persistent visitor identifiers. GoatCounter temporarily processes IP addresses and browser user agents in memory for up to eight hours to distinguish sessions; it does not store the raw IP addresses or user agents on disk. ASRB's settings disable individual pageview records and additional analytics categories.": "ASRB передаёт GoatCounter только путь страницы, без параметров запроса, адресов перехода, данных аккаунтов, аналитических cookie или постоянных идентификаторов посетителей. GoatCounter временно обрабатывает IP-адреса и данные User-Agent браузера в оперативной памяти до восьми часов для различения сеансов; исходные IP-адреса и User-Agent не сохраняются на диске. В настройках ASRB отключены записи отдельных просмотров и дополнительные категории аналитики.",
   "Repeated loads of a page during a session normally count as one visit to that page. These are approximate per-page visit counts, not all page views or unique people. Previous analytics totals have not been transferred. Daily Five account and quiz progress are handled separately.": "Повторная загрузка одной страницы в течение сеанса обычно считается одним посещением этой страницы. Это приблизительные посещения отдельных страниц, а не все просмотры или количество уникальных людей. Прежние данные аналитики не перенесены. Аккаунты и прогресс Daily Five обрабатываются отдельно.",
-  "GoatCounter privacy policy": "Политика конфиденциальности GoatCounter"
+  "GoatCounter privacy policy": "Политика конфиденциальности GoatCounter",
+  "Subject": "Учебный предмет",
+  "Favourite": "Предпочтение",
+  "I've always been fascinated by how much humanity still doesn't understand. What's inside a black hole? What exists beneath the deepest oceans? How far can human engineering take us?": "Меня всегда поражало, как многого человечество ещё не знает. Что находится внутри чёрной дыры? Что скрывается в глубинах океанов? Как далеко могут привести нас достижения инженерной мысли?",
+  "Glorious aviation, AKA Cold War machines": "Великолепная авиация — иначе говоря, самолёты эпохи холодной войны",
+  "North American X-15, North American XB-70 Valkyrie, Sukhoi T-4 and Tupolev Tu-144": "North American X-15, North American XB-70 Valkyrie, Т-4 ОКБ Сухого и Ту-144",
+  "{points}/100 points": "{points}/100 баллов",
+  "{days} day streak": "Серия: {days} день",
+  "{days} day streak (few)": "Серия: {days} дня",
+  "{days} day streak (many)": "Серия: {days} дней",
+  "{days} day streak (other)": "Серия: {days} дня",
+  "Can you beat my score?": "Сможете побить мой результат?"
 }
