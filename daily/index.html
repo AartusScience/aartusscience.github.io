@@ -192,7 +192,13 @@ window.addEventListener('ald:languagechange',()=>{
  if(preview)preview.textContent=shareText(state)
 })
 const api='https://asrb.aartusscience.chatgpt.site/api/daily'
-let selected='',practice=null,dates=[],months=[]
+function editionFromURL(){
+ const day=new URL(location.href).searchParams.get('day')||''
+ return /^\d{4}-\d{2}-\d{2}$/.test(day)?day:''
+}
+let selected=editionFromURL(),practice=null,dates=[],months=[]
+$('edition').hidden=!selected
+if(selected){$('play').textContent='Opening quiz…';$('date').textContent=selected}
 const monthName=m=>new Date(m+'-01T12:00Z').toLocaleDateString('en-CA',{year:'numeric',month:'long',timeZone:'UTC'})
 function calendar(){
  const m=$('months').value, idx=months.indexOf(m)
@@ -232,21 +238,42 @@ $('past').ontoggle=async()=>{
   note.textContent=dates.length?'':'No past quizzes yet.'
   if(!dates.length)return
   $('months').replaceChildren(...months.map(m=>new Option(monthName(m),m)))
+  if(selected&&months.includes(selected.slice(0,7)))$('months').value=selected.slice(0,7)
   $('calendar').hidden=false
   calendar()
  }catch{note.textContent='Archive unavailable. Close and reopen to retry.'}
 }
-function choose(day){
- if(busy)return
+function clearEdition(day){
  selected=day
  state=null
  practice=null
  $('past').open=false
  $('edition').hidden=!day
+ $('date').textContent=day||'Science challenge'
  $('play').textContent='Opening quiz…'
+ $('profile').textContent='Loading profile…'
+ $('error').textContent=''
  $('play').scrollIntoView({block:'nearest'})
  calendar()
- request()
+}
+function choose(day){
+ if(busy)return
+ const url=new URL(location.href)
+ if(day)url.searchParams.set('day',day)
+ else url.searchParams.delete('day')
+ url.hash=''
+ // A page-only Google sign-in exists only in memory. Refresh its data
+ // without reloading the document or persisting the credential.
+ if(identity){
+  history.replaceState(null,'',url.href)
+  clearEdition(day)
+  request()
+  return
+ }
+ // Each edition has its own URL. A real navigation resets the old result
+ // and practice state while retaining an existing remembered session.
+ if(url.href===location.href)location.reload()
+ else location.assign(url.href)
 }
 $('backToday').onclick=()=>choose('')
 function repeatQuiz(){
@@ -299,6 +326,9 @@ async function request(body){
     }
     status.textContent=''
     practice=null
+    // The visible score belongs to this edition, never to lifetime totals
+    // or a score inadvertently retained from another edition.
+    result.hits=result.items.reduce((total,q,i)=>total+Number(i<result.picks.length&&Number(result.picks[i])===q.answer),0)
     state=result
     draw(!!body&&!body.guestResume&&state.picks.length===body.index+1)
     if(body)$('next')?.scrollIntoView({block:'nearest'})
@@ -315,6 +345,10 @@ async function request(body){
   const retry=document.createElement('button');retry.textContent='Try again';retry.onclick=()=>request(body);status.append(retry)
  }finally{busy=false}
 }
-window.addEventListener('pageshow',e=>{if(e.persisted&&state?.deviceTag)location.reload()})
+window.addEventListener('pageshow',e=>{
+ if(!e.persisted)return
+ if(identity){if(!busy){clearEdition(editionFromURL());request()}}
+ else location.reload()
+})
 request()
 </script></html>

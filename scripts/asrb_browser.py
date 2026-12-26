@@ -141,5 +141,56 @@ with sync_playwright() as pw:
     else:
         print('Waiting for the Toronto edition')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    # Isolate archive navigation from production and exercise different saved scores.
+    # Responses deliberately carry stale aggregate hits to verify edition-specific scoring.
+    from urllib.parse import urlsplit, parse_qs
+    import json
+    mock = browser.new_page(viewport={'width':390,'height':844})
+    mock.set_default_timeout(10000)
+    editions = {'2026-12-24': (0, '00000', 0), '2026-12-25': (1, '00000', 5), '2026-12-26': (0, '00111', 5)}
+    requests = []
+    def mock_archive(route):
+        url = urlsplit(route.request.url)
+        if url.netloc == 'aartusscience.org' and url.path == '/daily/':
+            route.fulfill(path='daily/index.html',content_type='text/html')
+        elif url.netloc == 'asrb.aartusscience.chatgpt.site' and url.path == '/api/daily':
+            requests.append(route.request.method)
+            headers = {'Access-Control-Allow-Origin':'https://aartusscience.org','Access-Control-Allow-Credentials':'true'}
+            if url.query == 'archive':
+                payload = {'dates':['2026-12-25','2026-12-24']}
+            else:
+                day = parse_qs(url.query).get('day',['2026-12-26'])[0]
+                answer,picks,stale = editions[day]
+                items = [{'question':f'{day} question {i+1}','options':['A','B','C','D'],'answer':answer,'topic':'Science','why':'Explanation','url':'https://example.org/'} for i in range(5)]
+                payload = {'day':day,'items':items,'picks':picks,'hits':stale,'signed':True,'deviceTag':'mock','stats':{'correct':35,'total':50,'days':10,'streak':4,'best':5}}
+            route.fulfill(status=200,headers=headers,content_type='application/json',body=json.dumps(payload))
+        else:
+            route.abort()
+    mock.route('**/*',mock_archive)
+    def assert_edition(day,score):
+        mock.get_by_role('heading',name=f'{score} / 100 points',exact=True).wait_for()
+        assert day in mock.locator('#preview').inner_text()
+        assert f'{score}/100 points' in mock.locator('#preview').inner_text()
+        assert mock.locator('#profile').get_by_text('700',exact=True).is_visible()
+        assert mock.locator('#play details summary').first.inner_text() == f'{day} question 1'
+        assert mock.locator('#edition').is_visible() == (day != '2026-12-26')
+    def open_archive(day):
+        mock.locator('#past summary').click()
+        mock.get_by_role('button',name=f'Play {day}',exact=True).click()
+        mock.wait_for_url(f'{quiz}?day={day}')
+    mock.goto(quiz)
+    assert_edition('2026-12-26',40)
+    open_archive('2026-12-24')
+    assert_edition('2026-12-24',100)
+    open_archive('2026-12-25')
+    assert_edition('2026-12-25',0)
+    mock.reload()
+    assert_edition('2026-12-25',0)
+    mock.locator('#backToday').click()
+    mock.wait_for_url(quiz)
+    assert_edition('2026-12-26',40)
+    assert all(method == 'GET' for method in requests), requests
+    print('Archive dates, saved results, refresh and return to today passed without posting answers')
+    mock.close()
     browser.close()
 server.shutdown()
