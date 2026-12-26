@@ -52,6 +52,46 @@ with sync_playwright() as pw:
         assert not errors, errors
         print('Homepage passed at',width,'px')
         page.close()
+    # Search concepts in all four languages on every search page. All requests stay local.
+    for lang, query in [('en', 'aviation'), ('zh', '航空'), ('de', 'Luftfahrt'), ('ru', 'авиация')]:
+        page = browser.new_page(viewport={'width': 390 if lang in ('zh', 'ru') else 1366, 'height': 850})
+        page.set_default_timeout(10000)
+        page.add_init_script(f"localStorage.setItem('asrb.language.v1', '{lang}')")
+        page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+        errors = []
+        page.on('pageerror', lambda err: errors.append(str(err)))
+        for path in ('/', '/frontier/', '/mysteries/'):
+            page.goto(base+path)
+            page.wait_for_function(f"window.ALD?.active === '{lang}'")
+            if path == '/':
+                page.locator('#term').fill(query)
+                page.locator('#term').press('Enter')
+                results = page.locator('#list .row')
+                search = page.locator('#q')
+                division = page.locator('#filter')
+            else:
+                search = page.locator('input[type=search]')
+                search.fill(query)
+                results = page.locator('.entry:not([hidden])')
+                division = page.locator('#division')
+            links = results.evaluate_all("els => els.map(e => e.matches('a') ? e.getAttribute('href') : e.querySelector('h2 a').getAttribute('href'))")
+            assert all(any('asrb-'+id+'-' in link for link in links) for id in ('016','017','019','026')), (lang, path, links)
+            assert not any('asrb-032-' in link for link in links), (lang, path, links)
+            search.fill('ASRB-006')
+            assert results.count() == 1, (lang, path, 'article ID')
+            search.fill('black hloe')
+            assert results.count() >= 3, (lang, path, 'typo')
+            search.fill(query)
+            division.select_option('3')
+            assert results.count() == 3, (lang, path, 'division filter')
+            division.select_option('')
+            search.fill('zzqxunrelated')
+            assert results.count() == 0, (lang, path, 'no results')
+            search.fill('')
+            assert results.count() > 3, (lang, path, 'clear')
+            assert not errors, errors
+            print('Multilingual search passed:', lang, path)
+        page.close()
     # Exercise the candidate page at its production origin in a fresh guest context.
     page = browser.new_page(viewport={'width':390,'height':844})
     page.set_default_timeout(15000)
