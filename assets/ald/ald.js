@@ -150,6 +150,16 @@ async function changeLanguage(lang,{persist=true,hide=true}={}){
  dispatchEvent(new CustomEvent('ald:languagechange',{detail:{language:active}}));
 }
 function init(){
+ // A review date is evidence of an actual recorded check, never inferred from publication.
+ if(/^\/research\/asrb-\d+[^/]+\/?$/.test(location.pathname)){
+  const sources=document.querySelector("main article .note");
+  if(sources){
+   if(!sources.querySelector("[data-asrb-review]")){
+    const status=make("p","Last reviewed: no separate source check recorded.");status.dataset.asrbReview="pending";sources.append(status);
+   }
+   const link=make("a","Corrections and source reviews");link.href="/corrections/";const row=make("p");row.append(link);sources.append(row);
+  }
+ }
  const nav=document.querySelector('#primary')||document.querySelector('header nav');const header=document.querySelector('header');
  langButton=make('button','','ald-switch');langButton.type='button';langButton.dataset.aldSkip='';
  langButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Language</span>';
