@@ -385,5 +385,17 @@
   "If it works, it works.": "Если работает — значит, работает.",
   "Preferred engineering solution": "Любимое инженерное решение",
   "Add another engine.": "Добавить ещё один двигатель.",
-  "Return to ASRB": "Вернуться на ASRB"
+  "Return to ASRB": "Вернуться на ASRB",
+  "My Field Log": "Мой журнал открытий",
+  "My Field Log · ASRB": "Мой журнал открытий · ASRB",
+  "A personal record of what you've explored on ASRB.": "Личная запись того, что вы изучили на ASRB.",
+  "Achievements": "Достижения",
+  "Unlock achievements naturally as you explore ASRB. Participation is entirely optional and does not affect your access to scientific content.": "Получайте достижения по мере знакомства с ASRB. Участие полностью добровольное и не влияет на доступ к научным материалам.",
+  "Hidden Knowledge": "Скрытые знания",
+  "Read the suggested research briefs to unlock extra notes showing how seemingly unrelated scientific topics connect.": "Прочитайте предложенные научные обзоры, чтобы открыть дополнительные заметки о связях между на первый взгляд несвязанными научными темами.",
+  "Reading History": "История чтения",
+  "Revisit research briefs you've previously explored. Your history is saved only in this browser. Clearing the relevant browser data will erase it.": "Возвращайтесь к научным обзорам, которые вы уже изучали. История сохраняется только в этом браузере. Очистка соответствующих данных браузера приведёт к её удалению.",
+  "Discovery Trails": "Маршруты открытий",
+  "Discovery Trails · ASRB": "Маршруты открытий · ASRB",
+  "Follow guided collections of related research briefs to explore a scientific subject step by step, at your own pace.": "Следуйте тематическим подборкам связанных научных обзоров, чтобы шаг за шагом изучать научную тему в своём темпе."
 }
