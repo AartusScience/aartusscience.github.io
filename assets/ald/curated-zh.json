@@ -845,5 +845,9 @@
   "What changed": "发生了什么变化？",
   "What produces fast radio bursts? ↗": "什么产生了快速射电暴？ ↗",
   "Why this happens": "为什么会这样？",
-  "· Replies and publication aren’t guaranteed. ·": "· 不保证收到回复或获得公开发布。·"
+  "· Replies and publication aren’t guaranteed. ·": "· 不保证收到回复或获得公开发布。·",
+  "ASRB uses GoatCounter to count approximate visits to public science pages and understand which content is useful.": "ASRB 使用 GoatCounter 统计公开科学页面的大致访问次数，以了解哪些内容对访客有帮助。",
+  "ASRB sends only the page path to GoatCounter, without query strings, referring URLs, account details, analytics cookies or persistent visitor identifiers. GoatCounter temporarily processes IP addresses and browser user agents in memory for up to eight hours to distinguish sessions; it does not store the raw IP addresses or user agents on disk. ASRB's settings disable individual pageview records and additional analytics categories.": "ASRB 仅向 GoatCounter 发送页面路径，不发送查询字符串、来源网址、账户信息、统计 Cookie 或持久访客标识符。GoatCounter 会在内存中临时处理 IP 地址和浏览器用户代理信息，最长八小时，以区分会话；不会将原始 IP 地址或用户代理信息存储在磁盘上。ASRB 的设置禁用了单次页面浏览记录和其他统计类别。",
+  "Repeated loads of a page during a session normally count as one visit to that page. These are approximate per-page visit counts, not all page views or unique people. Previous analytics totals have not been transferred. Daily Five account and quiz progress are handled separately.": "在一次会话中重复加载同一页面通常只计为该页面的一次访问。这些是各页面的大致访问次数，并非所有页面浏览量或独立访客人数。此前的统计数据尚未迁移。每日五问的账户与答题进度另行处理。",
+  "GoatCounter privacy policy": "GoatCounter 隐私政策"
 }
