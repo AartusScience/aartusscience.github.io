@@ -91,6 +91,29 @@ with sync_playwright() as pw:
             assert results.count() > 3, (lang, path, 'clear')
             assert not errors, errors
             print('Multilingual search passed:', lang, path)
+        # The editorial links and actual recorded review status work in every language.
+        page.goto(base+'/')
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        assert page.locator('a[href="#start-here"]').is_visible()
+        assert page.locator('#start-here a[href="/trails/"]').is_visible()
+        page.goto(base+'/corrections/')
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        assert page.locator('main h1').inner_text() == {'en':'Corrections and source reviews','zh':'更正与来源核查','de':'Korrekturen und Quellenprüfungen','ru':'Исправления и проверка источников'}[lang]
+        assert page.locator('time[datetime="2026-12-26"]').count() == 1
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        page.locator('main article a[href^="/research/"]').click()
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        assert page.locator('[data-asrb-review="2026-12-26"]').is_visible()
+        assert page.locator('article a[href="/corrections/"]').is_visible()
+        page.goto(base+'/research/asrb-001-why-do-scientists-infer-dark-matter/')
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        assert page.locator('[data-asrb-review="pending"]').is_visible()
+        if lang == 'ru':
+            page.goto(base+'/founder/')
+            page.wait_for_function("window.ALD?.active === 'ru'")
+            assert page.get_by_role('cell', name='Физика', exact=True).is_visible()
+            assert 'Я Аартус' in page.locator('article p').first.inner_text()
+        assert not errors, errors
         page.close()
     # Exercise the candidate page at its production origin in a fresh guest context.
     page = browser.new_page(viewport={'width':390,'height':844})
