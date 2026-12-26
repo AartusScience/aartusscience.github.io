@@ -9,7 +9,7 @@ ROOT = 'https://aartusscience.org/'
 SITEMAP = Path('sitemap.xml')
 CATALOG = [Path('explore/index.html'), Path('mysteries/index.html')]
 PUBLIC = ('', 'founder', 'explore', 'frontier', 'history', 'mysteries',
-          'progress', 'simulations', 'tools', 'trails', 'open-research/')
+          'progress', 'simulations', 'tools', 'trails', 'open-research/', 'start/', 'corrections/')
 
 def plan():
     home = Path('index.html').read_text()

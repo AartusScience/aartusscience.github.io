@@ -123,9 +123,9 @@ function updateControl(){
  langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言 / Deutsch / Русский');
  notice.hidden=active==='en';notice.lang=languageTag(active);
  const daily=location.pathname.replace(/\/$/,'')==='/daily';
- if(active==='zh')notice.textContent='简体中文 · 部分内容由 ALD 辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
- if(active==='de')notice.textContent='Deutsch · ALD übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
- if(active==='ru')notice.textContent='Русский · Материалы переводятся автоматически с помощью ALD. Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
+ if(active==='zh')notice.textContent='简体中文 · ALD（Aartus Linguistic Directorate，ASRB 的语言部门）辅助翻译部分内容，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
+ if(active==='de')notice.textContent='Deutsch · ALD (Aartus Linguistic Directorate, die Sprachabteilung von ASRB) übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
+ if(active==='ru')notice.textContent='Русский · ALD (Aartus Linguistic Directorate, языковое подразделение ASRB) автоматически переводит материалы. Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
 }
 function closePanel(remember=true,focus=false){
  if(remember&&panel.open){epoch++;panel.querySelector('.ald-status').textContent=''}
