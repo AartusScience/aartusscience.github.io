@@ -123,9 +123,9 @@ function updateControl(){
  langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言 / Deutsch / Русский');
  notice.hidden=active==='en';notice.lang=languageTag(active);
  const daily=location.pathname.replace(/\/$/,'')==='/daily';
- if(active==='zh')notice.textContent='简体中文 · 部分内容由 ALD 辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
- if(active==='de')notice.textContent='Deutsch · ALD übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
- if(active==='ru')notice.textContent='Русский · Материалы переводятся автоматически с помощью ALD. Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
+ if(active==='zh')notice.textContent='简体中文 · 部分内容由 ALD（Aartus Linguistic Directorate，奥尔托斯语言事务部）辅助翻译，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
+ if(active==='de')notice.textContent='Deutsch · Die Aartus Linguistic Directorate (ALD), die Übersetzungsstelle von ASRB, übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
+ if(active==='ru')notice.textContent='Русский · Материалы переводятся автоматически с помощью ALD (Aartus Linguistic Directorate — языковая служба ASRB). Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
 }
 function closePanel(remember=true,focus=false){
  if(remember&&panel.open){epoch++;panel.querySelector('.ald-status').textContent=''}
@@ -150,6 +150,16 @@ async function changeLanguage(lang,{persist=true,hide=true}={}){
  dispatchEvent(new CustomEvent('ald:languagechange',{detail:{language:active}}));
 }
 function init(){
+ // A review date is evidence of an actual recorded check, never inferred from publication.
+ if(/^\/research\/asrb-\d+[^/]+\/?$/.test(location.pathname)){
+  const sources=document.querySelector("main article .note");
+  if(sources){
+   if(!sources.querySelector("[data-asrb-review]")){
+    const status=make("p","Last reviewed: no separate source check recorded.");status.dataset.asrbReview="pending";sources.append(status);
+   }
+   const link=make("a","Corrections and source reviews");link.href="/corrections/";const row=make("p");row.append(link);sources.append(row);
+  }
+ }
  const nav=document.querySelector('#primary')||document.querySelector('header nav');const header=document.querySelector('header');
  langButton=make('button','','ald-switch');langButton.type='button';langButton.dataset.aldSkip='';
  langButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Language</span>';
