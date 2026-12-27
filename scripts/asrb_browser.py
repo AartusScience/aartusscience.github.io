@@ -116,6 +116,36 @@ with sync_playwright() as pw:
             assert page.get_by_role('cell', name='Физика', exact=True).is_visible()
             assert 'Я Аартус' in page.locator('article p').first.inner_text()
         assert not errors, errors
+        page.goto(base+'/tools/')
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        page.locator('a[href="/tools/geodesic-explorer/"]').click()
+        page.wait_for_function(f"window.ALD?.active === '{lang}' && !!window.ASRBGeodesic")
+        assert page.locator('main h1').inner_text() == {'en':'Geodesic Explorer','zh':'测地线探索器','de':'Geodäten-Explorer','ru':'Исследование геодезических линий'}[lang]
+        assert page.locator('#great-distance').inner_text() != '—'
+        assert page.locator('#rhumb-distance').inner_text() != '—'
+        dist = page.evaluate("ASRBGeodesic.calculate([35.6762,139.6503],[40.7128,-74.006]).great")
+        assert abs(dist-10851.73)<0.1
+        assert page.locator('#route-canvas').is_visible()
+        page.locator('#route-canvas').focus()
+        page.keyboard.press('ArrowLeft')
+        page.locator('#map-mode').click()
+        assert page.locator('#map-mode').get_attribute('aria-pressed') == 'true'
+        page.locator('#swap').click()
+        assert page.locator('#from-city').input_value() == '1'
+        page.locator('#from-city').select_option('0')
+        assert page.locator('#great-distance').inner_text() == '—'
+        assert page.locator('#route-status').is_visible()
+        page.locator('#example').click()
+        assert page.locator('#great-distance').inner_text() != '—'
+        page.locator('#from-lat').fill('0')
+        page.locator('#from-lon').fill('0')
+        page.locator('#to-lat').fill('0')
+        page.locator('#to-lon').fill('90')
+        page.locator('#route-form button[type=submit]').click()
+        assert page.locator('#great-distance').inner_text() == page.locator('#rhumb-distance').inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        assert not errors, errors
+        print('Geodesic Explorer passed:', lang)
         page.close()
     # Exercise the candidate page at its production origin in a fresh guest context.
     page = browser.new_page(viewport={'width':390,'height':844})
