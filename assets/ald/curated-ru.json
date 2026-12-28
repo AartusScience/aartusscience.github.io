@@ -491,5 +491,9 @@
   "Founder · Founding values · Review and corrections": "Основатель · Основополагающие ценности · Проверка и исправления",
   "Loading research briefs…": "Загрузка научных обзоров…",
   "Browse the static research list": "Просмотреть статический список исследований",
-  "The research archive could not load. Please try again.": "Не удалось загрузить архив исследований. Попробуйте ещё раз."
+  "The research archive could not load. Please try again.": "Не удалось загрузить архив исследований. Попробуйте ещё раз.",
+  "Updates & Corrections": "Обновления и исправления",
+  "Updates & Corrections · ASRB": "Обновления и исправления · ASRB",
+  "A permanent public record of changes, improvements and corrections made to ASRB. Every deployed change, big or small, is recorded here in chronological order, newest first.": "Постоянный открытый журнал изменений, улучшений и исправлений ASRB. Все опубликованные изменения, большие и малые, перечисляются здесь в хронологическом порядке, начиная с самых новых.",
+  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "Исторические записи восстановлены по истории репозитория с датами по времени Торонто; точное время каждого прошлого развёртывания отдельно не проверялось."
 }
