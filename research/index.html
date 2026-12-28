@@ -141,9 +141,9 @@ article{padding:60px 0 62px}article p{max-width:465px;font:1.125rem/1.55 Arial}
   const termsById={};
   const terms=source.match(/const termsById=\{([^\n]*)\}/)?.[1]||'';
   for(const match of terms.matchAll(/['"](\d+)['"]\s*:\s*['"]([^'"]*)['"]/g))termsById[match[1]]=match[2];
-  const rows=doc.querySelectorAll('#archive-source #list a.row');
-  if(rows.length!==papers.length)throw Error('Catalog rows incomplete');
-  document.getElementById('list').append(...Array.from(rows,a=>document.importNode(a,true)));
+  const sourceRows=doc.querySelectorAll('#archive-source #list a.row');
+  if(sourceRows.length!==papers.length)throw Error('Catalog rows incomplete');
+  document.getElementById('list').append(...Array.from(sourceRows,a=>document.importNode(a,true)));
 const $=s=>document.querySelector(s),query=$('#q'),sel=$('#filter'),list=$('#list')
 const order=$('#order'),since=$('#since'),until=$('#until'),reset=$('#resetBriefs'),pages=$('#pages')
 const size=20
