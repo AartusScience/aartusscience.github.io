@@ -30,9 +30,13 @@ with sync_playwright() as pw:
         assert welcome.is_visible()
         page.keyboard.press('Escape')
         assert welcome.is_hidden()
-        assert page.locator('#list .row').count() > 0
+        assert page.locator('#home-categories').is_visible()
+        assert page.locator('#archive-source').is_hidden()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         page.locator('#term').fill('ASRB-006')
         page.locator('#term').press('Enter')
+        page.wait_for_url('**/research/?q=*')
+        page.wait_for_function("document.getElementById('archive').getAttribute('aria-busy') === 'false'")
         assert page.locator('#list .row').count()==1
         assert 'asrb-006-' in page.locator('#list .row').get_attribute('href')
         assert page.locator('#list h3').is_visible()
@@ -50,7 +54,10 @@ with sync_playwright() as pw:
         report = page.get_by_role('link', name='Report a bug', exact=True)
         assert report.is_visible() and report.get_attribute('href').startswith('mailto:asrb.inquiries@gmail.com?')
         assert not errors, errors
-        print('Homepage passed at',width,'px')
+        for anchor, target in (('archive','/research/#archive'), ('divisions','/research/#divisions'), ('about','/about/')):
+            page.goto(base+'/#'+anchor)
+            page.wait_for_url(base+target)
+        print('Homepage and legacy navigation passed at',width,'px')
         page.close()
     # Search concepts in all four languages on every search page. All requests stay local.
     for lang, query in [('en', 'aviation'), ('zh', '航空'), ('de', 'Luftfahrt'), ('ru', 'авиация')]:
@@ -66,6 +73,8 @@ with sync_playwright() as pw:
             if path == '/':
                 page.locator('#term').fill(query)
                 page.locator('#term').press('Enter')
+                page.wait_for_url('**/research/?q=*')
+                page.wait_for_function(f"window.ALD?.active === '{lang}' && document.getElementById('archive').getAttribute('aria-busy') === 'false'")
                 results = page.locator('#list .row')
                 search = page.locator('#q')
                 division = page.locator('#filter')
