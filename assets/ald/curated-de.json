@@ -464,5 +464,9 @@
   "Founder · Founding values · Review and corrections": "Gründer · Grundwerte · Prüfung und Korrekturen",
   "Loading research briefs…": "Forschungsberichte werden geladen…",
   "Browse the static research list": "Statische Forschungsliste durchsuchen",
-  "The research archive could not load. Please try again.": "Das Forschungsarchiv konnte nicht geladen werden. Bitte versuche es erneut."
+  "The research archive could not load. Please try again.": "Das Forschungsarchiv konnte nicht geladen werden. Bitte versuche es erneut.",
+  "Updates & Corrections": "Updates und Korrekturen",
+  "Updates & Corrections · ASRB": "Updates und Korrekturen · ASRB",
+  "A permanent public record of changes, improvements and corrections made to ASRB. Every deployed change, big or small, is recorded here in chronological order, newest first.": "Ein dauerhaftes öffentliches Verzeichnis der Änderungen, Verbesserungen und Korrekturen bei ASRB. Jede veröffentlichte Änderung, ob groß oder klein, wird hier chronologisch aufgeführt, die neueste zuerst.",
+  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "Historische Einträge wurden anhand des Repository-Verlaufs mit dem Datum in Toronto rekonstruiert. Die einzelnen historischen Veröffentlichungszeitpunkte wurden nicht unabhängig überprüft."
 }
