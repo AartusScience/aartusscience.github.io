@@ -481,5 +481,15 @@
   "Anchorage": "Анкоридж",
   "Reykjavík": "Рейкьявик",
   "Honolulu": "Гонолулу",
-  "Einstein Online · Geodesics in spacetime": "Einstein Online · Геодезические в пространстве-времени"
+  "Einstein Online · Geodesics in spacetime": "Einstein Online · Геодезические в пространстве-времени",
+  "Interactive Lab": "Интерактивная лаборатория",
+  "Explore ASRB": "Исследуйте ASRB",
+  "Research briefs · Evidence by question · Open questions": "Научные обзоры · Доказательства по вопросам · Открытые вопросы",
+  "My field log · Discovery trails · Reading history": "Мой журнал исследований · Маршруты открытий · История чтения",
+  "Calculators · Simulations · Geodesic Explorer": "Калькуляторы · Симуляции · Исследование геодезических линий",
+  "Daily questions · Archive · Personal progress": "Ежедневные вопросы · Архив · Личный прогресс",
+  "Founder · Founding values · Review and corrections": "Основатель · Основополагающие ценности · Проверка и исправления",
+  "Loading research briefs…": "Загрузка научных обзоров…",
+  "Browse the static research list": "Просмотреть статический список исследований",
+  "The research archive could not load. Please try again.": "Не удалось загрузить архив исследований. Попробуйте ещё раз."
 }
