@@ -1013,5 +1013,9 @@
   "Founder · Founding values · Review and corrections": "创始人 · 创立价值观 · 审查与更正",
   "Loading research briefs…": "正在加载研究简报…",
   "Browse the static research list": "浏览静态研究列表",
-  "The research archive could not load. Please try again.": "研究档案加载失败。请重试。"
+  "The research archive could not load. Please try again.": "研究档案加载失败。请重试。",
+  "Updates & Corrections": "更新与更正",
+  "Updates & Corrections · ASRB": "更新与更正 · ASRB",
+  "A permanent public record of changes, improvements and corrections made to ASRB. Every deployed change, big or small, is recorded here in chronological order, newest first.": "ASRB 所有变更、改进和更正的永久公开记录。无论变更大小，都会按日期记录在此处，最新记录在前。",
+  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "历史记录根据代码仓库记录整理，采用多伦多当地日期；历史部署时间未逐一独立核实。"
 }
