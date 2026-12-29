@@ -728,6 +728,7 @@
     "Spacesuit": "太空服",
     "Sprocket": "链轮",
     "Squeezed crystals until they sparked": "挤压晶体直至其迸发火花",
+    "Standardized research links to use their canonical trailing-slash addresses. Updated brief-specific Open Research links to avoid separate query-parameter URLs while preserving the selected question, old bookmarks and existing Field Log progress. Added the URL convention to development instructions and updated the automated link checker to validate the new brief-specific fragment addresses. Versioned the Open Research script to refresh cached copies and synchronized research and contact selections after options load.": "标准化研究链接需使用其规范的尾斜杠地址。更新了针对简报的特定开放研究链接，以避免使用单独的查询参数URL，同时保留选定的问题、旧书签及现有的字段日志进度。将URL约定添加到开发说明中，并更新了自动化链接检查器，以验证新的针对简报的特定片段地址。对开放研究脚本进行了版本化处理，以刷新缓存副本，并在选项加载后同步研究与联系人选择。",
     "Stanford Solar Center · Mapping motion with sunlight": "斯坦福太阳能中心 · 利用阳光绘制运动轨迹",
     "Stanford Solar Center · Rotation and opposing waves": "斯坦福太阳能中心 · 旋转与对立波",
     "Stars of the same mass would have different radii depending on how strongly the material resists compression. Merger signals also reveal how easily a star deforms.": "同质量的恒星，其半径会因物质抵抗压缩的强度不同而有所差异。合并信号还能揭示恒星变形的难易程度。",
