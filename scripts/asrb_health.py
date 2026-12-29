@@ -59,7 +59,15 @@ def local():
                 target = target.with_suffix('.html')
             check(target.is_file(), f'{path}: missing {ref}')
             if url.fragment and target in pages:
-                check(unquote(url.fragment) in pages[target].ids, f'{path}: unknown anchor {ref}')
+                fragment = unquote(url.fragment)
+                # Open Research routes use a section anchor and an optional brief ID in the fragment.
+                if target == Path('open-research/index.html'):
+                    deep_link = re.fullmatch(r'(idea|contacts|archive)\?brief=ASRB-(\d{3})', fragment)
+                    if deep_link:
+                        section, number = deep_link.groups()
+                        check(any(f'/research/asrb-{number}-' in u for u in listed), f'{path}: unknown Open Research brief {ref}')
+                        fragment = section
+                check(fragment in pages[target].ids, f'{path}: unknown anchor {ref}')
     home = Path('index.html').read_text()
     check('href="/daily/"' in home, 'Daily Five link missing')
     check('Report a bug' in home, 'Report link missing')
