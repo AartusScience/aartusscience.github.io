@@ -14,12 +14,9 @@ function show(){
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  window.scrollTo(0,0);
 }
-onhashchange=show;show();
 const fields=[...new Set(Object.values(briefs).map(b=>b[1]))];
 for(const [key,[title]] of Object.entries(briefs))$('brief').add(new Option(key+' · '+title,key));
 fields.forEach(f=>$('field').add(new Option(f)));
-const current=route().brief;
-if(Object.hasOwn(briefs,current)){$('brief').value=current;$('field').value=briefs[current][1]}
 const offices=[
 ['Canadian Space Agency','Use Public enquiries for Canadian missions, satellites and space programs.','https://www.asc-csa.gc.ca/eng/contact.asp','Public enquiries',['Aerospace Engineering','Earth Sciences','Astrophysics']],
 ['NASA','Ask about aerospace or space research. Keep it to 250 characters and omit links.','https://www.nasa.gov/forms/submit-a-question-for-nasa/','Ask NASA',['Aerospace Engineering','Earth Sciences','Astrophysics','Computational Simulations']],
@@ -37,7 +34,9 @@ function directory(){
  if(name==='CERN')el(a,'a',' · Email reception').href='mailto:cern.reception@cern.ch';
  if(name.startsWith('Perimeter'))el(a,'a',' · Call office').href='tel:+15195697600';
  }}
-$('field').onchange=directory;directory();
+$('field').onchange=directory;
+function syncRoute(){show();directory()}
+addEventListener('hashchange',syncRoute);syncRoute();
 function mail(title,body){
  $('subject').textContent=title;$('body').value=body;$('notice').textContent='';
  const url='mailto:asrb.inquiries@gmail.com?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
