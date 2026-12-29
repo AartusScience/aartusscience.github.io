@@ -109,8 +109,9 @@ with sync_playwright() as pw:
         assert page.locator('main a[href="/trails/"]').is_visible()
         page.goto(base+'/corrections/')
         page.wait_for_function(f"window.ALD?.active === '{lang}'")
-        assert page.locator('main h1').inner_text() == {'en':'Public corrections','zh':"公开更正记录",'de':"Öffentliche Korrekturen",'ru':"Публичные исправления"}[lang]
-        assert page.locator('time[datetime="2026-12-26"]').count() == 1
+        assert page.locator('main h1').inner_text() == {'en':'Updates & Corrections','zh':"更新与更正",'de':"Updates und Korrekturen",'ru':"Обновления и исправления"}[lang]
+        # The chronological update history also contains this date; check the actual source review.
+        assert page.locator('main article time[datetime="2026-12-26"]').count() == 1
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         page.locator('main article a[href^="/research/"]').click()
         page.wait_for_function(f"window.ALD?.active === '{lang}'")

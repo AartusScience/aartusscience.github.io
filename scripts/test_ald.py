@@ -52,7 +52,13 @@ with sync_playwright() as pw:
   assert page.locator('#ald-welcome').is_visible()
   page.get_by_role('button',name='Русский',exact=True).click()
   page.get_by_role('button',name='Начнём!').click()
-  page.wait_for_function("document.documentElement.lang==='ru'")
+  page.wait_for_function("window.ALD?.active === 'ru'")
+  # Search now begins on the homepage and opens the dedicated research archive.
+  page.locator('#term').fill('черные дыры')
+  page.locator('#term').press('Enter')
+  page.wait_for_url('**/research/?q=*')
+  page.wait_for_function("window.ALD?.active === 'ru' && document.getElementById('archive').getAttribute('aria-busy') === 'false'")
+  assert page.locator('#divisions h2').is_visible()
   assert page.locator('#divisions h2').inner_text()=='Исследуйте по темам'
   page.locator('#q').fill('черные дыры')
   assert page.locator('#list .row').count()>0
