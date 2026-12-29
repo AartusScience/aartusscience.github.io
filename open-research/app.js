@@ -1,7 +1,15 @@
 'use strict';
 const $=id=>document.getElementById(id);
+function route(){
+ const [section,query='']=location.hash.slice(1).split('?');
+ const key=['archive','contacts'].includes(section)?section:'idea';
+ const legacy=new URLSearchParams(location.search).get('brief');
+ return {key,brief:new URLSearchParams(query).get('brief')||legacy};
+}
 function show(){
- const key=['archive','contacts'].includes(location.hash.slice(1))?location.hash.slice(1):'idea';
+ const {key,brief}=route();
+ if(Object.hasOwn(briefs,brief)&&Array.from($('brief').options).some(o=>o.value===brief)){$('brief').value=brief;$('field').value=briefs[brief][1]}
+
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==key);
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  window.scrollTo(0,0);
@@ -10,7 +18,7 @@ onhashchange=show;show();
 const fields=[...new Set(Object.values(briefs).map(b=>b[1]))];
 for(const [key,[title]] of Object.entries(briefs))$('brief').add(new Option(key+' · '+title,key));
 fields.forEach(f=>$('field').add(new Option(f)));
-const current=new URLSearchParams(location.search).get('brief');
+const current=route().brief;
 if(Object.hasOwn(briefs,current)){$('brief').value=current;$('field').value=briefs[current][1]}
 const offices=[
 ['Canadian Space Agency','Use Public enquiries for Canadian missions, satellites and space programs.','https://www.asc-csa.gc.ca/eng/contact.asp','Public enquiries',['Aerospace Engineering','Earth Sciences','Astrophysics']],
