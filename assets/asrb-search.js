@@ -21,15 +21,16 @@ const singleEdit=(a,b)=>{
  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;}else{if(++edits>1)return false;j++;}}return true;
 };
 const lexical=(text,term)=>phraseIn(text,term)||(!han.test(term)&&tokens(text).some(w=>w===term+'s'||term===w+'s'||(cyrillic.test(term)&&term.length>=5&&w.length>=5&&(w.startsWith(term)||term.startsWith(w)))));
+const canonicalId=digits=>String(Number(digits)).padStart(3,'0');
 const prepare=({id='',title='',topic='',body='',keywords=''})=>{
- id=String(id).match(/(?:asrb[- ]?)?(\d+)/i)?.[1]?.padStart(3,'0')||'';
+ const match=String(id).match(/^(?:asrb[- ]?)?(\d{1,6})$/i);id=match?canonicalId(match[1]):'';
  const primary=normalize(title),category=normalize(topic),heading=normalize([title,...translatedTitles[id]||[]].join(' ')),key=normalize([topic,...translatedTopics[topic]||[],keywords,'ASRB-'+id,'ASRB'+id].join(' ')),details=normalize(body);
  // Explicit concept links for known briefs; title/topic anchors also handle future briefs.
  const linked=concepts.map(c=>c.ids.has(id)||c.anchors.some(a=>phraseIn(primary,a)||phraseIn(category,a)));
  return {id,title,topic,heading,key,details,linked};
 };
 const query=value=>{
- const raw=normalize(value),idMatch=raw.match(/^(?:asrb\s*0*(\d+)|(\d{3}))$/);
+ const raw=normalize(value),idMatch=raw.match(/^(?:asrb\s*(\d{1,6})|(\d{3}|\d{6}))$/);
  const parts=tokens(raw),filtered=parts.filter(w=>!stop.has(w)),terms=filtered.length?filtered:parts;
  // Longest phrases are recognized without requiring the user to select a language.
  const exact=concepts.map(c=>c.aliases.filter(a=>phraseIn(raw,a)));
@@ -47,7 +48,7 @@ const query=value=>{
   if(!hits.length&&!han.test(t)&&t.length>=4)concepts.forEach((c,i)=>{if(c.aliases.some(a=>!a.includes(' ')&&(a.startsWith(t)||(t.length>=5&&singleEdit(t,a)))))hits.push(i)});
   return hits;
  });
- return {raw,terms,groups,id:idMatch?String(+(idMatch[1]||idMatch[2])).padStart(3,'0'):null};
+ return {raw,terms,groups,id:idMatch?canonicalId(idMatch[1]||idMatch[2]):null};
 };
 const score=(item,q,localText='')=>{
  if(!q.raw)return 0;

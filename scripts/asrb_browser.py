@@ -39,6 +39,13 @@ with sync_playwright() as pw:
         page.wait_for_function("document.getElementById('archive').getAttribute('aria-busy') === 'false'")
         assert page.locator('#list .row').count()==1
         assert 'asrb-006-' in page.locator('#list .row').get_attribute('href')
+        assert 'ASRB-000006' in page.locator('#list .row').text_content()
+        page.locator('#q').fill('ASRB-000006')
+        assert page.locator('#list .row').count()==1
+        assert 'asrb-006-' in page.locator('#list .row').get_attribute('href')
+        page.locator('#q').fill('000006')
+        assert page.locator('#list .row').count()==1
+        assert 'asrb-006-' in page.locator('#list .row').get_attribute('href')
         assert page.locator('#list h3').is_visible()
         page.locator('#resetBriefs').click()
         page.locator('#order').select_option('old')
@@ -88,6 +95,10 @@ with sync_playwright() as pw:
             assert not any('asrb-032-' in link for link in links), (lang, path, links)
             search.fill('ASRB-006')
             assert results.count() == 1, (lang, path, 'article ID')
+            search.fill('ASRB-000006')
+            assert results.count() == 1, (lang, path, 'six-digit article ID')
+            search.fill('000006')
+            assert results.count() == 1, (lang, path, 'bare six-digit article ID')
             search.fill('black hloe')
             assert results.count() >= 3, (lang, path, 'typo')
             search.fill(query)
@@ -120,6 +131,18 @@ with sync_playwright() as pw:
         page.goto(base+'/research/asrb-001-why-do-scientists-infer-dark-matter/')
         page.wait_for_function(f"window.ALD?.active === '{lang}'")
         assert page.locator('[data-asrb-review="pending"]').is_visible()
+        assert 'ASRB-000001' in page.locator('main > small').first.inner_text()
+        assert page.locator('article a[href="/open-research/#idea?brief=ASRB-001"]').is_visible()
+        # Both public and legacy ID formats resolve to the same unchanged internal proposal key.
+        for brief in ('ASRB-001','ASRB-000001'):
+            page.goto(base+'/open-research/#idea?brief='+brief)
+            page.wait_for_function(f"window.ALD?.active === '{lang}'")
+            assert page.locator('#brief').input_value() == 'ASRB-001'
+            assert 'ASRB-000001' in page.locator('#brief option:checked').text_content()
+        page.goto(base+'/open-research/?brief=ASRB-000042#idea')
+        page.wait_for_function(f"window.ALD?.active === '{lang}'")
+        assert page.locator('#brief').input_value() == 'ASRB-042'
+        assert 'ASRB-000042' in page.locator('#brief option:checked').text_content()
         if lang == 'ru':
             page.goto(base+'/founder/')
             page.wait_for_function("window.ALD?.active === 'ru'")

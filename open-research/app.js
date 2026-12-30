@@ -1,10 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const briefKey=value=>{const m=String(value||'').match(/^ASRB-(\d{3,6})$/i);return m?'ASRB-'+String(Number(m[1])).padStart(3,'0'):null};
+const publicBriefId=value=>{const key=briefKey(value);return key?'ASRB-'+key.slice(5).padStart(6,'0'):value};
 function route(){
  const [section,query='']=location.hash.slice(1).split('?');
  const key=['archive','contacts'].includes(section)?section:'idea';
  const legacy=new URLSearchParams(location.search).get('brief');
- return {key,brief:new URLSearchParams(query).get('brief')||legacy};
+ return {key,brief:briefKey(new URLSearchParams(query).get('brief')||legacy)};
 }
 function show(){
  const {key,brief}=route();
@@ -50,7 +52,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('body').va
 const f=$('proposal');
 f.onsubmit=e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(f));
- mail('ASRB idea · '+data.Title,Object.entries(data).map(([k,v])=>k+' — '+v).join('\n\n'));
+ mail('ASRB idea · '+data.Title,Object.entries(data).map(([k,v])=>k+' — '+(k==='brief'?publicBriefId(v):v)).join('\n\n'));
 };
 const storage='asrb.idea.v1';
 function historyList(){

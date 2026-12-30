@@ -3,6 +3,9 @@
 (()=>{'use strict';
 const key='asrb.language.v1', supported=['en','zh','de','ru','fr','es'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
 let active='en', chosen='en', dictionary=Object.create(null), generated=Object.create(null), epoch=0, panel, langButton, notice, pending=false;
+// Public research labels are six digits; URLs, storage, translations and option values retain their original keys.
+const briefIdPattern=/\bASRB-\d{3,6}\b/;
+const formatBriefIds=s=>String(s).replace(/\bASRB-(\d{3,6})\b/g,(_,id)=>'ASRB-'+id.padStart(6,'0'));
 const dataPromises=new Map();
 const languageTag=l=>l==='zh'?'zh-Hans':l;
 const originalText=new WeakMap(), originalAttrs=new WeakMap();
@@ -115,17 +118,18 @@ const dynamicEs=[
  [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'Revisión '+m[1]+' · '+(m[2]==='First publication'?'Primera publicación':'Actualizado')+' · Resumen asistido por IA, sin revisión por pares.']
 ];
 function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of (({ru:dynamicRu,de:dynamicDe,zh:dynamicZh,fr:dynamicFr,es:dynamicEs}[active]||[]))){const m=k.match(re);if(m)return fn(m)}return k;}
-function translate(s){if(active==='en')return s;const k=normalize(s);if(!k)return s;const tr=lookup(k);return tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]);}
+function translate(s){if(active==='en')return formatBriefIds(s);const k=normalize(s);if(!k)return s;const tr=lookup(k);return formatBriefIds(tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]));}
 const eligible=el=>el&&!el.closest(skip);
 function applyText(node){
+ if(active==='en'&&!originalText.has(node)&&!briefIdPattern.test(node.data))return;
  const p=node.parentElement;if(!eligible(p))return;
  let rec=originalText.get(node);if(!rec||node.data!==rec.last){rec={source:node.data,last:node.data};originalText.set(node,rec);}
  // Options without a value derive their submission value from their text. Preserve it.
- if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&active!=='en'&&translate(rec.source)!==rec.source)p.value=p.text;
+ if(p.tagName==='OPTION'&&!p.hasAttribute('value')&&translate(rec.source)!==rec.source)p.value=p.text;
  const result=translate(rec.source);rec.last=result;if(node.data!==result)node.data=result;
 }
 function applyAttrs(el){
- if(!eligible(el))return;let rec=originalAttrs.get(el);if(!rec){rec={};originalAttrs.set(el,rec)}
+ if(!eligible(el))return;let rec=originalAttrs.get(el);if(!rec&&active==='en'&&!['placeholder','aria-label','title','alt'].some(name=>briefIdPattern.test(el.getAttribute(name)||'')))return;if(!rec){rec={};originalAttrs.set(el,rec)}
  for(const name of ['placeholder','aria-label','title','alt']){
   if(!el.hasAttribute(name))continue;const v=el.getAttribute(name);
   let x=rec[name];if(!x||x.last!==v)x=rec[name]={source:v,last:v};
@@ -229,14 +233,14 @@ function init(){
  let backdropPress=false;
  panel.addEventListener('pointerdown',e=>{backdropPress=outside(e)});
  panel.addEventListener('click',e=>{if(backdropPress&&outside(e))closePanel(true,true);backdropPress=false});
- updateControl();const saved=storage.get();
+ refresh();updateControl();const saved=storage.get();
  if(supported.includes(saved)&&saved!=='en')changeLanguage(saved,{persist:false,hide:false});
  else if(saved!=='en'&&saved!=='dismissed'){
   storage.set('dismissed');
   if(storage.get()==='dismissed')openPanel();
  }
  const observer=new MutationObserver(records=>{
-  if(active==='en')return;for(const r of records){
+  for(const r of records){
    if(r.type==='characterData')applyText(r.target);
    else if(r.type==='attributes')applyAttrs(r.target);
    else for(const n of r.addedNodes)walk(n);
@@ -245,6 +249,6 @@ function init(){
  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});
  addEventListener('storage',e=>{if(e.key===key&&supported.includes(e.newValue)&&e.newValue!==active)changeLanguage(e.newValue,{persist:false,hide:false})});
 }
-window.ALD={get active(){return active},t:translate,normalize};
+window.ALD={get active(){return active},t:translate,normalize,formatBriefIds};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

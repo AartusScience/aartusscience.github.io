@@ -62,10 +62,10 @@ def local():
                 fragment = unquote(url.fragment)
                 # Open Research routes use a section anchor and an optional brief ID in the fragment.
                 if target == Path('open-research/index.html'):
-                    deep_link = re.fullmatch(r'(idea|contacts|archive)\?brief=ASRB-(\d{3})', fragment)
+                    deep_link = re.fullmatch(r'(idea|contacts|archive)\?brief=ASRB-(\d{3,6})', fragment)
                     if deep_link:
                         section, number = deep_link.groups()
-                        check(any(f'/research/asrb-{number}-' in u for u in listed), f'{path}: unknown Open Research brief {ref}')
+                        check(any((m:=re.search(r'/research/asrb-(\d+)-',u)) and int(m[1])==int(number) for u in listed), f'{path}: unknown Open Research brief {ref}')
                         fragment = section
                 check(fragment in pages[target].ids, f'{path}: unknown anchor {ref}')
     home = Path('index.html').read_text()

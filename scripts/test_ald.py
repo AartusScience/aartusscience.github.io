@@ -4,6 +4,7 @@ from threading import Thread
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
+import re
 import os
 from urllib.parse import urlparse
 
@@ -146,6 +147,7 @@ with sync_playwright() as pw:
   page.goto(base+'/research/asrb-001-why-do-scientists-infer-dark-matter/')
   assert page.locator('#ald-welcome').is_hidden()
   assert page.locator('h1').inner_text()=='Why do scientists infer dark matter?'
+  assert 'ASRB-000001' in page.locator('main > small').first.inner_text()
   assert not errors,errors
   page.close()
   print('ALD mobile/desktop flow passed:',width)
@@ -161,6 +163,9 @@ with sync_playwright() as pw:
    page.wait_for_function("document.documentElement.lang==='zh-Hans'",timeout=10000)
    assert page.locator('.ald-switch').count()==1,route_path
    assert page.locator('.ald-translation-note').is_visible(),route_path
+   if re.search(r'/research/asrb-\d+-',route_path):
+    number=re.search(r'/research/asrb-(\d+)-',route_path).group(1).zfill(6)
+    assert 'ASRB-'+number in page.locator('main > small').first.inner_text(),route_path
    if route_path=='/values/index.html':
     assert page.locator('h1').inner_text()=='ASRB — 创立理念'
     assert page.locator('table tbody tr').count()==19
