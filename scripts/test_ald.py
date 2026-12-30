@@ -33,6 +33,14 @@ def route(r):
    data=json.loads(Path('assets/ald/generated-ru.json').read_text())
    data['entries'].update({'Which force keeps a planet in orbit?':'Какая сила удерживает планету на орбите?','Friction':'Трение','Gravity':'Гравитация','Magnetism':'Магнетизм','Buoyancy':'Выталкивающая сила'})
    r.fulfill(json=data)
+  elif u.endswith('/assets/ald/generated-fr.json'):
+   data=json.loads(Path('assets/ald/generated-fr.json').read_text())
+   data['entries'].update({'Which force keeps a planet in orbit?':'Quelle force maintient une planète en orbite ?','Friction':'Frottement','Gravity':'Gravité','Magnetism':'Magnétisme','Buoyancy':'Poussée d’Archimède'})
+   r.fulfill(json=data)
+  elif u.endswith('/assets/ald/generated-es.json'):
+   data=json.loads(Path('assets/ald/generated-es.json').read_text())
+   data['entries'].update({'Which force keeps a planet in orbit?':'¿Qué fuerza mantiene un planeta en órbita?','Friction':'Fricción','Gravity':'Gravedad','Magnetism':'Magnetismo','Buoyancy':'Flotabilidad'})
+   r.fulfill(json=data)
   else:r.continue_()
  elif 'chatgpt.site/api/daily' in u:
   if '?archive' in u:r.fulfill(json={'dates':['2026-12-24','2026-12-23']},headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true'})
@@ -180,6 +188,65 @@ with sync_playwright() as pw:
   assert 'Русский' in page.locator('.ald-translation-note').inner_text()
   if route_path=='/values/index.html':assert page.locator('h1').inner_text()=='ASRB — Основополагающие ценности'
  page.close();print('ALD Russian page availability passed:',len(paths),'pages')
+ for lang,label,go,heading,search,query_result,quiz,question,gravity,values in [
+  ('fr','Français','C’est parti !','Explorer par thème','trous noirs','trou','Cinq questions du jour','Quelle force','Gravité','ASRB — Valeurs fondatrices'),
+  ('es','Español','¡A explorar!','Explorar por tema','agujeros negros','agujero','Cinco preguntas del día','¿Qué fuerza','Gravedad','ASRB — Valores fundacionales')
+ ]:
+  for width in (390,1366):
+   page=browser.new_page(viewport={'width':width,'height':844});page.route('**/*',route)
+   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+   page.goto(base+'/')
+   assert page.locator('[data-language]').count()==6
+   page.get_by_role('button',name=label,exact=True).click()
+   page.get_by_role('button',name=go).click()
+   page.wait_for_function("window.ALD?.active === "+json.dumps(lang))
+   assert page.evaluate("localStorage.getItem('asrb.language.v1')")==lang
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+   assert page.locator('.ald-translation-note').is_visible()
+   page.locator('#term').fill(search);page.locator('#term').press('Enter')
+   page.wait_for_url('**/research/?q=*')
+   page.wait_for_function("window.ALD?.active === "+json.dumps(lang)+" && document.getElementById('archive').getAttribute('aria-busy') === 'false'")
+   assert page.locator('#divisions h2').inner_text()==heading
+   page.locator('#q').fill(search)
+   assert page.locator('#list .row').count()>0
+   assert query_result in page.locator('#list .row').first.inner_text().lower()
+   page.locator('#resetBriefs').click()
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+   page.goto(base+'/daily/')
+   page.wait_for_function("document.documentElement.lang==="+json.dumps(lang))
+   assert page.locator('h1').inner_text()==quiz
+   page.locator('.answer').first.wait_for()
+   page.wait_for_function("document.querySelector('#play h2')?.textContent.includes("+json.dumps(question)+")")
+   assert page.locator('.answer').count()==4
+   assert gravity in page.locator('.answer').nth(1).inner_text()
+   page.locator('.answer').nth(1).click()
+   page.locator('#next').wait_for()
+   page.locator('#next').click()
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+   page.reload()
+   page.wait_for_function("document.documentElement.lang==="+json.dumps(lang))
+   assert page.locator('h1').inner_text()==quiz
+   page.goto(base+'/values/')
+   page.wait_for_function("document.documentElement.lang==="+json.dumps(lang))
+   assert page.locator('h1').inner_text()==values
+   assert page.locator('table tbody tr').count()==19
+   page.locator('.ald-switch').click()
+   page.get_by_role('button',name='English',exact=True).click()
+   page.get_by_role('button',name='Let’s explore!').click()
+   page.wait_for_function("document.documentElement.lang==='en'")
+   assert page.locator('h1').inner_text()=='ASRB — Founding Values'
+   assert not errors,errors
+   page.close()
+   print('ALD French/Spanish flow passed:',lang,width,flush=True)
+  page=browser.new_page(viewport={'width':390,'height':844});page.route('**/*',route)
+  page.goto(base+'/');page.evaluate("(lang)=>localStorage.setItem('asrb.language.v1',lang)",lang)
+  for path in paths:
+   route_path='/'+str(path.relative_to(Path.cwd()))
+   page.goto(base+route_path,wait_until='domcontentloaded')
+   page.wait_for_function("document.documentElement.lang==="+json.dumps(lang),timeout=10000)
+   assert page.locator('.ald-switch').count()==1,route_path
+   assert page.locator('.ald-translation-note').is_visible(),route_path
+  page.close();print('ALD page availability passed:',lang,len(paths),'pages',flush=True)
  page=browser.new_page();page.route('**/*',route);page.goto(base+'/')
  page.get_by_role('button',name='Maybe later').click();page.reload();assert page.locator('#ald-welcome').is_hidden()
  assert page.evaluate('localStorage.getItem("asrb.language.v1")')=='dismissed'

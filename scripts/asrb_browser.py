@@ -59,8 +59,8 @@ with sync_playwright() as pw:
             page.wait_for_url(base+target)
         print('Homepage and legacy navigation passed at',width,'px')
         page.close()
-    # Search concepts in all four languages on every search page. All requests stay local.
-    for lang, query in [('en', 'aviation'), ('zh', '航空'), ('de', 'Luftfahrt'), ('ru', 'авиация')]:
+    # Search concepts in all six languages on every search page. All requests stay local.
+    for lang, query in [('en', 'aviation'), ('zh', '航空'), ('de', 'Luftfahrt'), ('ru', 'авиация'), ('fr', 'aviation'), ('es', 'aviación')]:
         page = browser.new_page(viewport={'width': 390 if lang in ('zh', 'ru') else 1366, 'height': 850})
         page.set_default_timeout(10000)
         page.add_init_script(f"localStorage.setItem('asrb.language.v1', '{lang}')")

@@ -112,23 +112,27 @@ RU_FORMS={
  'atomic clock':r'атомн\w*\s+час', 'microwave':r'микроволн', 'light-year':r'светов\w*\s+лет|светов\w*\s+год',
  'branchial heart':r'жаберн\w*\s+серд', 'antihydrogen':r'антиводород', 'asteroid':r'астероид'
 }
+LATIN_FORMS={
+ 'fr':{'black hole':r'trous? noirs?', 'neutron star':r'étoiles? à neutrons', 'gravitational wave':r'ondes? gravitationnelles?', 'event horizon':r'horizons? des événements', 'sonic boom':r'bangs? soniques?'},
+ 'es':{'black hole':r'agujeros? negros?', 'neutron star':r'estrellas? de neutrones', 'event horizon':r'horizontes? de sucesos', 'gravitational wave':r'ondas? gravitacionales?', 'sonic boom':r'estampidos? sónicos?'}
+}
 def number_values(s,language):
     # Normalize locale-specific decimal/grouping separators without changing values.
     from decimal import Decimal, InvalidOperation
     try:
-        return sorted(Decimal(n.replace('.','').replace(',','.')) if language in ('de','ru') else Decimal(n.replace(',','')) for n in numbers(s))
+        return sorted(Decimal(n.replace('.','').replace(',','.')) if language in ('de','ru','fr','es') else Decimal(n.replace(',','')) for n in numbers(s))
     except InvalidOperation:return None
 def validate(src,output,glossary,language='zh'):
     val=output.strip()
     if not val or len(val)>max(80,len(src)*3):return False
     if language=='ru' and not re.search(r'[А-Яа-яЁё]',val):return False
     if language=='zh' and not re.search(r'[\u3400-\u9fff]',val):return False
-    if language=='de':
-        if not re.search(r'[A-Za-zÄÖÜäöüß]',val) or re.search(r'[\u3400-\u9fff]',val):return False
+    if language in ('de','fr','es'):
+        if not re.search(r'[A-Za-zÀ-ÿ]',val) or re.search(r'[\u3400-\u9fff]',val):return False
         if norm(val).casefold()==norm(src).casefold() and len(src.split())>=4:return False
     if '<' in val or '>' in val or '```' in val or '[Source Text]' in val or '翻译任务' in val:return False
     if sorted(numbers(src))!=sorted(numbers(val)):
-        if language not in ('de','ru') or number_values(src,'en') is None or number_values(src,'en')!=number_values(val,language):return False
+        if language not in ('de','ru','fr','es') or number_values(src,'en') is None or number_values(src,'en')!=number_values(val,language):return False
     if placeholders(src)!=placeholders(val):return False
     for en,z in glossary.items():
         # Terminology matching whole English words; singular/plural handled separately.
@@ -136,6 +140,7 @@ def validate(src,output,glossary,language='zh'):
             if language=='zh' and z not in val:return False
             if language=='de' and not re.search(DE_FORMS.get(en,re.escape(z)),val,re.I):return False
             if language=='ru' and not re.search(RU_FORMS.get(en,re.escape(z)),val,re.I):return False
+            if language in ('fr','es') and not re.search(LATIN_FORMS[language].get(en,re.escape(z)),val,re.I):return False
     return True
 
 MONTHS={m:i for i,m in enumerate(('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'),1)}
@@ -148,6 +153,12 @@ def format_date(src,language='zh'):
         if language=='ru':
             months=('января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря')
             return f'{int(m[1])} {months[MONTHS[m[2]]-1]} {m[3]}'
+        if language=='fr':
+            months=('janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre')
+            return f'{int(m[1])} {months[MONTHS[m[2]]-1]} {m[3]}'
+        if language=='es':
+            months=('enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre')
+            return f'{int(m[1])} de {months[MONTHS[m[2]]-1]} de {m[3]}'
         return f'{m[3]}年{MONTHS[m[2]]}月{int(m[1])}日'
     return None
 
@@ -158,6 +169,8 @@ def translate_one(llm,src,glossary,language='zh'):
     prompt='Translate the following English text into natural Simplified Chinese for a welcoming science website. Return ONLY the translation. Preserve scientific meaning, negation, uncertainty, names, formulas, and every number. Do not add information. Natural Chinese, not schoolwork.'
     if language=='de':prompt='Translate the following English text into natural, idiomatic German for a welcoming science website. Use du when directly addressing the reader. Output ONLY the translation. Preserve all scientific meaning, uncertainty, negation, units, formulas, names and numbers. Do not add or omit information. Avoid awkward literal translation.'
     if language=='ru':prompt='Translate the following English text into natural, fluent Russian for a welcoming science website. Address readers respectfully with вы when appropriate. Output ONLY the translation. Preserve the scientific meaning, uncertainty, negation, names, units, formulas and numbers exactly. Do not add or omit information.'
+    if language=='fr':prompt='Translate the following English text into natural, neutral international French for a welcoming science website. Address the reader with vous. Return ONLY the translation. Preserve scientific meaning, negations, uncertainty, formulas, names, units and all numbers. Do not add or omit information.'
+    if language=='es':prompt='Translate the following English text into natural, neutral international Spanish for a welcoming science website. Address the reader with tú. Return ONLY the translation. Preserve scientific meaning, negations, uncertainty, formulas, names, units and all numbers. Do not add or omit information.'
     if refs:prompt+=' Terminology: '+'; '.join(refs)+'.'
     prompt+='\n'+src
     result=llm.create_chat_completion(messages=[{'role':'user','content':prompt}],temperature=0.0,max_tokens=min(1536,max(100,len(src)*2)))
@@ -176,12 +189,12 @@ def test_new_page(llm,glossary,language='zh'):
         assert install(root)==[page] and not install(root)
         assert source in extract(page)
         val=translate_one(llm,source,glossary,language)
-        assert val and ('中子星' in val if language=='zh' else 'neutronenstern' in val.casefold() if language=='de' else bool(re.search(RU_FORMS['neutron star'],val,re.I))), 'New article model translation failed'
+        assert val and ('中子星' in val if language=='zh' else 'neutronenstern' in val.casefold() if language=='de' else bool(re.search(RU_FORMS['neutron star'] if language=='ru' else LATIN_FORMS[language]['neutron star'],val,re.I))), 'New article model translation failed'
         assert source in page.read_text(), 'English original changed'
         print('ALD new-page test passed: newly added HTML receives controls; novel scientific text translated independently:',val,flush=True)
 
 def main():
-    p=ArgumentParser();p.add_argument('--language',choices=['zh','de','ru'],default='zh');p.add_argument('--plan',action='store_true');p.add_argument('--model');p.add_argument('--limit',type=int,default=120);p.add_argument('--archive-days',type=int,default=4);p.add_argument('--quiz-fixture');p.add_argument('--plan-file',default='/tmp/ald-plan.json');p.add_argument('--threads',type=int,default=4);p.add_argument('--verify-new-page',action='store_true');a=p.parse_args()
+    p=ArgumentParser();p.add_argument('--language',choices=['zh','de','ru','fr','es'],default='zh');p.add_argument('--plan',action='store_true');p.add_argument('--model');p.add_argument('--limit',type=int,default=120);p.add_argument('--archive-days',type=int,default=4);p.add_argument('--quiz-fixture');p.add_argument('--plan-file',default='/tmp/ald-plan.json');p.add_argument('--threads',type=int,default=4);p.add_argument('--verify-new-page',action='store_true');a=p.parse_args()
     curated=load(ASSETS/f'curated-{a.language}.json'); data=load(ASSETS/f'generated-{a.language}.json')
     entries=data['entries'];glossary=load(ASSETS/('science-glossary.json' if a.language=='zh' else f'science-glossary-{a.language}.json'))
     if a.plan:

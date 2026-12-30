@@ -1,11 +1,13 @@
 name: ALD localization and independent translation
 on:
   push:
-    branches: [main, 'ald-localization-20261224', 'ald-german-20261224', 'ald-russian-20261224']
+    branches: [main, 'ald-localization-20261224', 'ald-german-20261224', 'ald-russian-20261224', 'ald-french-spanish-20261230']
     paths:
       - 'assets/ald/**'
       - 'scripts/ald_translate.py'
       - 'scripts/ald_install.py'
+      - 'scripts/ald_record.py'
+      - 'assets/asrb-search.js'
       - 'scripts/test_ald*.py'
       - '.github/workflows/ald-translation.yml'
       - '**/*.html'
@@ -20,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ald-localization-20261224' || github.ref == 'refs/heads/ald-german-20261224' || github.ref == 'refs/heads/ald-russian-20261224'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ald-localization-20261224' || github.ref == 'refs/heads/ald-german-20261224' || github.ref == 'refs/heads/ald-russian-20261224' || github.ref == 'refs/heads/ald-french-spanish-20261230'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,14 +39,16 @@ jobs:
           python scripts/test_recovery.py
           python scripts/test_ald_translate.py
           node --check assets/ald/ald.js
-      - name: Test English, Chinese, German and Russian on mobile and desktop; mock quiz API
+          node --check assets/asrb-search.js
+      - name: Test all six languages on mobile and desktop; mock quiz API
         run: |
           python -m pip install --quiet playwright==1.51.0
           ALD_CHROME="$(command -v google-chrome)" python scripts/test_ald.py
   translate:
     needs: verify
+    if: github.ref != 'refs/heads/ald-french-spanish-20261230'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: write
       pages: write
@@ -56,13 +60,13 @@ jobs:
       - name: Identify missing public text
         run: |
           python scripts/ald_install.py
-          for lang in zh de ru; do
+          for lang in zh de ru fr es; do
             python scripts/ald_translate.py --language "$lang" --plan --plan-file "$RUNNER_TEMP/ald-$lang-plan.json"
           done
       - name: Translate via pinned local CPU model
         shell: bash
         run: |
-          if [ "$GITHUB_REF_NAME" = main ] && ! python -c 'import json,sys;sys.exit(not any(json.load(open(p)) for p in sys.argv[1:]))' "$RUNNER_TEMP/ald-zh-plan.json" "$RUNNER_TEMP/ald-de-plan.json" "$RUNNER_TEMP/ald-ru-plan.json"; then
+          if [ "$GITHUB_REF_NAME" = main ] && ! python -c 'import json,sys;sys.exit(not any(json.load(open(p)) for p in sys.argv[1:]))' "$RUNNER_TEMP/ald-zh-plan.json" "$RUNNER_TEMP/ald-de-plan.json" "$RUNNER_TEMP/ald-ru-plan.json" "$RUNNER_TEMP/ald-fr-plan.json" "$RUNNER_TEMP/ald-es-plan.json"; then
             echo 'No missing translations'; exit 0
           fi
           python -m venv "$RUNNER_TEMP/ald-env"
@@ -72,12 +76,20 @@ jobs:
           echo "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942  $model" | sha256sum -c -
           # One pinned model download; bounded incremental translation for each language.
           if [ "$GITHUB_REF_NAME" = main ]; then
-            for lang in zh de ru; do
+            for lang in zh de ru fr es; do
               limit=120
               if [ "$lang" != zh ] && python -c 'import json,sys;raise SystemExit(len(json.load(open("assets/ald/generated-"+sys.argv[1]+".json"))["entries"])>=100)' "$lang"; then
                 limit=850
+                if [ "$lang" = fr ] || [ "$lang" = es ]; then limit=240; fi
               fi
-              "$RUNNER_TEMP/ald-env/bin/python" scripts/ald_translate.py --language "$lang" --model "$model" --plan-file "$RUNNER_TEMP/ald-$lang-plan.json" --limit "$limit"
+              verify=()
+              if [ "$lang" = fr ] || [ "$lang" = es ]; then
+                if python -c 'import json,sys;raise SystemExit(bool(json.load(open("assets/ald/generated-"+sys.argv[1]+".json"))["entries"]))' "$lang"; then
+                  limit=400
+                  verify=(--verify-new-page)
+                fi
+              fi
+              "$RUNNER_TEMP/ald-env/bin/python" scripts/ald_translate.py --language "$lang" --model "$model" --plan-file "$RUNNER_TEMP/ald-$lang-plan.json" --limit "$limit" "${verify[@]}"
             done
           else
             case "$GITHUB_REF_NAME" in
@@ -91,13 +103,14 @@ jobs:
         shell: bash
         run: |
           git diff --check
-          if git diff --quiet -- assets/ald/generated-zh.json assets/ald/generated-de.json assets/ald/generated-ru.json '*.html'; then
+          if git diff --quiet -- assets/ald/generated-zh.json assets/ald/generated-de.json assets/ald/generated-ru.json assets/ald/generated-fr.json assets/ald/generated-es.json '*.html'; then
             echo 'No validated translations to save'; exit 0
           fi
           [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = ald-localization-20261224 ] || [ "$GITHUB_REF_NAME" = ald-german-20261224 ] || [ "$GITHUB_REF_NAME" = ald-russian-20261224 ]
+          if [ "$GITHUB_REF_NAME" = main ]; then python scripts/ald_record.py; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -u -- assets/ald/generated-zh.json assets/ald/generated-de.json assets/ald/generated-ru.json '*.html'
+          git add -u -- assets/ald/generated-zh.json assets/ald/generated-de.json assets/ald/generated-ru.json assets/ald/generated-fr.json assets/ald/generated-es.json '*.html'
           git commit -m 'ALD: save validated translations and enable new pages'
           # Never force push or overwrite newer work.
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

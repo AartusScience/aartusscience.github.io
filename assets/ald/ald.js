@@ -1,7 +1,7 @@
 /* Shared, reversible localization. English remains the source of truth.
    No visitor text, account data, or translation requests are sent to a model. */
 (()=>{'use strict';
-const key='asrb.language.v1', supported=['en','zh','de','ru'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
+const key='asrb.language.v1', supported=['en','zh','de','ru','fr','es'], normalize=s=>String(s).replace(/\s+/gu,' ').trim();
 let active='en', chosen='en', dictionary=Object.create(null), generated=Object.create(null), epoch=0, panel, langButton, notice, pending=false;
 const dataPromises=new Map();
 const languageTag=l=>l==='zh'?'zh-Hans':l;
@@ -71,7 +71,50 @@ const dynamicRu=[
  [/^Progress toward (.+)$/,m=>'Прогресс: '+lookup(m[1])],
  [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'Версия '+m[1]+' · '+(m[2]==='First publication'?'Первая публикация':'Обновлено')+' · Подготовлено с помощью ИИ, без рецензирования.']
 ];
-function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of (active==='ru'?dynamicRu:active==='de'?dynamicDe:dynamicZh)){const m=k.match(re);if(m)return fn(m)}return k;}
+
+const dynamicFr=[
+ [/^(\d+) briefs$/,m=>m[1]+' fiches'],
+ [/^(?:(\d+)–(\d+) of )?(\d+) research briefs?$/,m=>m[1]?m[1]+'–'+m[2]+' sur '+m[3]+' fiches de recherche':m[3]+' fiches de recherche'],
+ [/^Page (\d+) of (\d+)$/,m=>'Page '+m[1]+' sur '+m[2]],
+ [/^(\d+) of 5 correct\. (Your points are saved\.|Guest round complete\.)$/,m=>m[1]+' sur 5 correctes. '+(m[2]==='Your points are saved.'?'Vos points sont enregistrés.':'Partie en mode invité terminée.')],
+ [/^(\d+) of 5 correct$/,m=>m[1]+' bonnes réponses sur 5'],
+ [/^(\d+) correct$/,m=>m[1]+' bonnes réponses'],
+ [/^(\d+) pts$/,m=>m[1]+' pts'],
+ [/^(\d+) \/ 100 points$/,m=>m[1]+' / 100 points'],
+ [/^(\d+[\d,]*) points to$/,m=>m[1]+' points avant'],
+ [/^My profile · (.+)$/,m=>'Mon profil · '+lookup(m[1])],
+ [/^More in (.+)$/,m=>'En savoir plus : '+lookup(m[1])],
+ [/^Answer · (.+)$/,m=>'Réponse · '+lookup(m[1])],
+ [/^You chose (.+)$/,m=>'Votre choix : '+lookup(m[1])],
+ [/^(.+) ✓ Selected$/,m=>lookup(m[1])+' ✓ Sélectionné'],
+ [/^Source · (.+)$/,m=>'Source · '+m[1]],
+ [/^((?:Practice · )?)(\d+) \/ 5 · (.+)$/,m=>(m[1]?'Entraînement · ':'')+m[2]+' / 5 · '+lookup(m[3])],
+ [/^Play (\d{4}-\d\d-\d\d)$/,m=>'Jouer : '+m[1]],
+ [/^Progress toward (.+)$/,m=>'Progression vers '+lookup(m[1])],
+ [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'Révision '+m[1]+' · '+(m[2]==='First publication'?'Première publication':'Mise à jour')+' · Résumé assisté par IA, non évalué par les pairs.']
+];
+const dynamicEs=[
+ [/^(\d+) briefs$/,m=>m[1]+' fichas'],
+ [/^(?:(\d+)–(\d+) of )?(\d+) research briefs?$/,m=>m[1]?m[1]+'–'+m[2]+' de '+m[3]+' fichas de investigación':m[3]+' fichas de investigación'],
+ [/^Page (\d+) of (\d+)$/,m=>'Página '+m[1]+' de '+m[2]],
+ [/^(\d+) of 5 correct\. (Your points are saved\.|Guest round complete\.)$/,m=>m[1]+' de 5 correctas. '+(m[2]==='Your points are saved.'?'Tus puntos se han guardado.':'Ronda de invitado completada.')],
+ [/^(\d+) of 5 correct$/,m=>m[1]+' respuestas correctas de 5'],
+ [/^(\d+) correct$/,m=>m[1]+' respuestas correctas'],
+ [/^(\d+) pts$/,m=>m[1]+' pts'],
+ [/^(\d+) \/ 100 points$/,m=>m[1]+' / 100 puntos'],
+ [/^(\d+[\d,]*) points to$/,m=>m[1]+' puntos para llegar a'],
+ [/^My profile · (.+)$/,m=>'Mi perfil · '+lookup(m[1])],
+ [/^More in (.+)$/,m=>'Más sobre '+lookup(m[1])],
+ [/^Answer · (.+)$/,m=>'Respuesta · '+lookup(m[1])],
+ [/^You chose (.+)$/,m=>'Tu elección: '+lookup(m[1])],
+ [/^(.+) ✓ Selected$/,m=>lookup(m[1])+' ✓ Seleccionado'],
+ [/^Source · (.+)$/,m=>'Fuente · '+m[1]],
+ [/^((?:Practice · )?)(\d+) \/ 5 · (.+)$/,m=>(m[1]?'Práctica · ':'')+m[2]+' / 5 · '+lookup(m[3])],
+ [/^Play (\d{4}-\d\d-\d\d)$/,m=>'Jugar: '+m[1]],
+ [/^Progress toward (.+)$/,m=>'Progreso hacia '+lookup(m[1])],
+ [/^Revision (\d+) · (First publication|Updated) · AI-assisted summary, not peer reviewed\.$/,m=>'Revisión '+m[1]+' · '+(m[2]==='First publication'?'Primera publicación':'Actualizado')+' · Resumen asistido por IA, sin revisión por pares.']
+];
+function lookup(source){const k=normalize(source);if(Object.hasOwn(dictionary,k))return dictionary[k];if(Object.hasOwn(generated,k))return generated[k];for(const [re,fn] of (({ru:dynamicRu,de:dynamicDe,zh:dynamicZh,fr:dynamicFr,es:dynamicEs}[active]||[]))){const m=k.match(re);if(m)return fn(m)}return k;}
 function translate(s){if(active==='en')return s;const k=normalize(s);if(!k)return s;const tr=lookup(k);return tr===k?s:s.replace(/^\s*([\s\S]*?)\s*$/u,()=>s.match(/^\s*/u)[0]+tr+s.match(/\s*$/u)[0]);}
 const eligible=el=>el&&!el.closest(skip);
 function applyText(node){
@@ -102,10 +145,12 @@ async function getData(lang){
  return dataPromises.get(lang);
 }
 const msg={
- en:{heading:'Hello, curious explorer!',intro:'Curiosity speaks every language. Which one feels like home to you?',go:'Let’s explore!',later:'Maybe later',hint:'You can always change your language later.',close:'Close language selection',button:'Language',loading:'Loading language…',failed:'Could not load Chinese. Please try again. English remains available.'},
+ en:{heading:'Hello, curious explorer!',intro:'Curiosity speaks every language. Which one feels like home to you?',go:'Let’s explore!',later:'Maybe later',hint:'You can always change your language later.',close:'Close language selection',button:'Language',loading:'Loading language…',failed:'Could not load the language. Please try again. English remains available.'},
  zh:{heading:'你好，充满好奇心的探索者！',intro:'好奇心没有语言的界限。你想用哪种语言开启探索之旅呢？',go:'一起去探索吧！',later:'稍后再选',hint:'随时都可以切换语言哦。',close:'关闭语言选择',button:'语言',loading:'正在加载语言…',failed:'中文暂时无法加载，请稍后再试。你仍然可以使用英文。'},
  de:{heading:'Hallo, neugierige Entdecker!',intro:'Neugier kennt keine Sprachgrenzen. In welcher Sprache möchtest du auf Entdeckungsreise gehen?',go:'Los geht’s!',later:'Vielleicht später',hint:'Du kannst die Sprache jederzeit wechseln.',close:'Sprachauswahl schließen',button:'Sprache',loading:'Sprache wird geladen…',failed:'Deutsch konnte nicht geladen werden. Bitte versuche es erneut. Englisch bleibt verfügbar.'},
- ru:{heading:'Привет, любознательные исследователи!',intro:'Любознательность не знает языковых границ. На каком языке вам удобнее исследовать мир?',go:'Начнём!',later:'Может быть, позже',hint:'Язык можно изменить в любое время.',close:'Закрыть выбор языка',button:'Язык',loading:'Загрузка языка…',failed:'Не удалось загрузить русский язык. Попробуйте ещё раз. Английский по-прежнему доступен.'}
+ ru:{heading:'Привет, любознательные исследователи!',intro:'Любознательность не знает языковых границ. На каком языке вам удобнее исследовать мир?',go:'Начнём!',later:'Может быть, позже',hint:'Язык можно изменить в любое время.',close:'Закрыть выбор языка',button:'Язык',loading:'Загрузка языка…',failed:'Не удалось загрузить русский язык. Попробуйте ещё раз. Английский по-прежнему доступен.'},
+ fr:{heading:'Bonjour, esprits curieux !',intro:'La curiosité parle toutes les langues. Dans laquelle souhaitez-vous explorer le monde ?',go:'C’est parti !',later:'Peut-être plus tard',hint:'Vous pouvez changer de langue à tout moment.',close:'Fermer le choix de la langue',button:'Langue',loading:'Chargement de la langue…',failed:'Impossible de charger le français. Réessayez. L’anglais reste disponible.'},
+ es:{heading:'¡Hola, exploradores curiosos!',intro:'La curiosidad habla todos los idiomas. ¿En cuál te gustaría explorar el mundo?',go:'¡A explorar!',later:'Quizá más tarde',hint:'Puedes cambiar el idioma en cualquier momento.',close:'Cerrar la selección de idioma',button:'Idioma',loading:'Cargando idioma…',failed:'No se pudo cargar el español. Inténtalo de nuevo. El inglés sigue disponible.'}
 };
 function make(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;}
 function renderPanel(){
@@ -120,11 +165,13 @@ function updateControl(){
  document.querySelectorAll('[data-ald-de-only]').forEach(el=>el.hidden=active!=='de');
  document.querySelectorAll('[data-ald-ru-only]').forEach(el=>el.hidden=active!=='ru');
  langButton.querySelector('span').textContent=msg[active].button;
- langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言 / Deutsch / Русский');
+ langButton.setAttribute('aria-label',msg[active].button+' / Language / 语言 / Deutsch / Русский / Français / Español');
  notice.hidden=active==='en';notice.lang=languageTag(active);
  const daily=location.pathname.replace(/\/$/,'')==='/daily';
  if(active==='zh')notice.textContent='简体中文 · ALD（Aartus Linguistic Directorate，ASRB 的语言部门）辅助翻译部分内容，可能尚未校订；未完成的内容保留英文。科学原文可随时通过语言按钮查看。'+(daily?' 每日五问的解析暂时可能保留英文。':'');
  if(active==='de')notice.textContent='Deutsch · ALD (Aartus Linguistic Directorate, die Sprachabteilung von ASRB) übersetzt die Inhalte automatisch. Manche Übersetzungen sind noch nicht redaktionell geprüft; noch nicht übersetzte Inhalte bleiben auf Englisch. Du kannst jederzeit zum Original wechseln.'+(daily?' Auch Erklärungen zum Quiz können noch auf Englisch erscheinen.':'');
+ if(active==='fr')notice.textContent='Français · ALD (Aartus Linguistic Directorate, service linguistique d’ASRB) traduit automatiquement les contenus. Certaines traductions n’ont pas encore été vérifiées ; les contenus non traduits restent en anglais. Vous pouvez revenir à l’original à tout moment.'+(daily?' Les explications du quiz peuvent aussi rester en anglais.':'');
+ if(active==='es')notice.textContent='Español · ALD (Aartus Linguistic Directorate, departamento lingüístico de ASRB) traduce automáticamente el contenido. Algunas traducciones aún no se han revisado; el contenido sin traducir permanece en inglés. Puedes volver al original en cualquier momento.'+(daily?' Las explicaciones del cuestionario también pueden aparecer en inglés.':'');
  if(active==='ru')notice.textContent='Русский · ALD (Aartus Linguistic Directorate, языковое подразделение ASRB) автоматически переводит материалы. Некоторые переводы ещё не проверены редакцией; непереведённые материалы остаются на английском. Вы всегда можете вернуться к оригиналу.'+(daily?' Объяснения к викторине также могут быть на английском.':'');
 }
 function closePanel(remember=true,focus=false){
@@ -166,7 +213,7 @@ function init(){
  langButton.setAttribute('aria-expanded','false');langButton.setAttribute('aria-controls','ald-welcome');
  if(nav)nav.append(langButton);else{const wrap=make('div','','ald-standalone');wrap.dataset.aldSkip='';wrap.append(langButton);header?header.after(wrap):document.body.prepend(wrap)}
  panel=make('dialog','','ald-panel');panel.id='ald-welcome';panel.dataset.aldSkip='';panel.hidden=true;langButton.setAttribute('aria-haspopup','dialog');panel.setAttribute('aria-labelledby','ald-title');
- panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言 / Deutsch / Русский"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button><button type="button" data-language="de" lang="de">Deutsch</button><button type="button" data-language="ru" lang="ru">Русский</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
+ panel.innerHTML='<button class="ald-close" type="button">×</button><h2 id="ald-title"></h2><p class="ald-intro"></p><div class="ald-choices" role="group" aria-label="Language / 语言 / Deutsch / Русский / Français / Español"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="zh" lang="zh-Hans">简体中文</button><button type="button" data-language="de" lang="de">Deutsch</button><button type="button" data-language="ru" lang="ru">Русский</button><button type="button" data-language="fr" lang="fr">Français</button><button type="button" data-language="es" lang="es">Español</button></div><div class="ald-actions"><button type="button" class="ald-go"></button><button type="button" class="ald-later"></button></div><p class="ald-hint"></p><p class="ald-status" role="status"></p>';
  if(header)header.after(panel);else document.body.prepend(panel);
  notice=make('aside','','ald-translation-note');notice.dataset.aldSkip='';notice.hidden=true;
  panel.after(notice);
@@ -183,7 +230,7 @@ function init(){
  panel.addEventListener('pointerdown',e=>{backdropPress=outside(e)});
  panel.addEventListener('click',e=>{if(backdropPress&&outside(e))closePanel(true,true);backdropPress=false});
  updateControl();const saved=storage.get();
- if(saved==='zh'||saved==='de'||saved==='ru')changeLanguage(saved,{persist:false,hide:false});
+ if(supported.includes(saved)&&saved!=='en')changeLanguage(saved,{persist:false,hide:false});
  else if(saved!=='en'&&saved!=='dismissed'){
   storage.set('dismissed');
   if(storage.get()==='dismissed')openPanel();

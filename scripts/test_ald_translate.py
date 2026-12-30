@@ -57,3 +57,18 @@ assert not validate('Speed 3.4 km/s','Скорость 4,4 км/с',{},'ru')
 assert validate('Speed 3.4 km/s','Скорость 3,4 км/с',{},'ru')
 assert format_date('24 Dec 2026','ru')=='24 декабря 2026'
 print('Russian translation validation and locale checks passed')
+
+for language, phrase, invalid, expected_date in [
+    ('fr','Un trou noir possède un horizon des événements.','Une étoile possède une limite.','24 décembre 2026'),
+    ('es','Un agujero negro tiene un horizonte de sucesos.','Una estrella tiene un límite.','24 de diciembre de 2026')
+]:
+    glossary=json.loads((ASSETS/f'science-glossary-{language}.json').read_text())
+    english='A black hole has an event horizon.'
+    assert validate(english,phrase,glossary,language)
+    assert not validate(english,invalid,glossary,language)
+    assert not validate(english,english,glossary,language)
+    assert not validate('Speed 3.4 km/s','4,4 km/s',{},language)
+    assert validate('Speed 3.4 km/s','3,4 km/s',{},language)
+    assert format_date('24 Dec 2026',language)==expected_date
+    assert not validate('Hello {name}','Bonjour',{},language)
+print('French and Spanish validation and locale checks passed')
