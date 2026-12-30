@@ -157,6 +157,32 @@ with sync_playwright() as pw:
         assert not errors, errors
         print('Geodesic Explorer passed:', lang)
         page.close()
+    # Each interactive science model has direct references; evidence references inherit the linked brief.
+    page = browser.new_page(viewport={'width':390,'height':850})
+    page.add_init_script("localStorage.setItem('asrb.language.v1', 'en')")
+    page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.goto(base+'/simulations/')
+    for buttons, container, total in (('#experiments button','#lab-sources',5),('#cases button','#case-sources',4)):
+        assert page.locator(buttons).count() == total
+        for i in range(total):
+            page.locator(buttons).nth(i).click()
+            assert page.locator(container+' a[href^="https://"]').count() >= 1
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    page.goto(base+'/progress/')
+    assert page.locator('.pair .milestone-sources').count() == 6
+    assert page.locator('.pair .milestone-sources').evaluate_all("els => els.every(e => e.querySelector('a[href^=https]'))")
+    page.goto(base+'/mysteries/')
+    cards=page.locator('.entry')
+    assert cards.count() > 0 and page.locator('.entry .evidence-sources').count() == cards.count()
+    for card in (cards.first, cards.last):
+        card.locator('.evidence-sources summary').click()
+        card.locator('.evidence-sources a[href^="https://"]').first.wait_for()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    assert not errors, errors
+    print('Scientific references passed for all nine models, six milestones and the evidence catalogue')
+    page.close()
     # Exercise the candidate page at its production origin in a fresh guest context.
     page = browser.new_page(viewport={'width':390,'height':844})
     page.set_default_timeout(15000)
