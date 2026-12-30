@@ -495,5 +495,10 @@
   "Updates & Corrections": "Обновления и исправления",
   "Updates & Corrections · ASRB": "Обновления и исправления · ASRB",
   "A permanent public record of changes, improvements and corrections made to ASRB. Every deployed change, big or small, is recorded here in chronological order, newest first.": "Постоянный открытый журнал изменений, улучшений и исправлений ASRB. Все опубликованные изменения, большие и малые, перечисляются здесь в хронологическом порядке, начиная с самых новых.",
-  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "Исторические записи восстановлены по истории репозитория с датами по времени Торонто; точное время каждого прошлого развёртывания отдельно не проверялось."
+  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "Исторические записи восстановлены по истории репозитория с датами по времени Торонто; точное время каждого прошлого развёртывания отдельно не проверялось.",
+  "Happy New Year’s Eve!": "С наступающим Новым годом!",
+  "Happy New Year 2027!": "С Новым 2027 годом!",
+  "As 2026 comes to a close, thank you for exploring science with ASRB. Wherever you are, we wish you a peaceful and joyful New Year’s Eve.": "В преддверии окончания 2026 года благодарим вас за то, что вы исследуете науку вместе с ASRB. Где бы вы ни находились, желаем вам спокойного и радостного кануна Нового года.",
+  "Welcome to 2027! Wherever you are in the world, may the new year bring you happiness, new discoveries and endless curiosity.": "Добро пожаловать в 2027 год! Где бы вы ни находились, пусть новый год принесёт вам счастье, новые открытия и неугасающее любопытство.",
+  "Added multilingual New Year 2027 greetings to the homepage for 31 December 2026 and 1 January 2027, using each visitor’s local calendar date. The banner can be dismissed and expires automatically.": "На главную страницу добавлены многоязычные поздравления с Новым 2027 годом на 31 декабря 2026 года и 1 января 2027 года по местной календарной дате каждого посетителя. Баннер можно закрыть, и он исчезает автоматически."
 }

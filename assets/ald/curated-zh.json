@@ -1017,5 +1017,10 @@
   "Updates & Corrections": "更新与更正",
   "Updates & Corrections · ASRB": "更新与更正 · ASRB",
   "A permanent public record of changes, improvements and corrections made to ASRB. Every deployed change, big or small, is recorded here in chronological order, newest first.": "ASRB 所有变更、改进和更正的永久公开记录。无论变更大小，都会按日期记录在此处，最新记录在前。",
-  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "历史记录根据代码仓库记录整理，采用多伦多当地日期；历史部署时间未逐一独立核实。"
+  "Historical entries are reconstructed from repository records using Toronto dates; individual historical deployment times have not been independently verified.": "历史记录根据代码仓库记录整理，采用多伦多当地日期；历史部署时间未逐一独立核实。",
+  "Happy New Year’s Eve!": "跨年夜快乐！",
+  "Happy New Year 2027!": "2027 年新年快乐！",
+  "As 2026 comes to a close, thank you for exploring science with ASRB. Wherever you are, we wish you a peaceful and joyful New Year’s Eve.": "在 2026 年即将结束之际，感谢你与 ASRB 一起探索科学。无论你身在何处，祝你度过一个平安、愉快的跨年夜。",
+  "Welcome to 2027! Wherever you are in the world, may the new year bring you happiness, new discoveries and endless curiosity.": "欢迎来到 2027 年！无论你身在世界何处，愿新的一年为你带来快乐、新发现和无尽的好奇心。",
+  "Added multilingual New Year 2027 greetings to the homepage for 31 December 2026 and 1 January 2027, using each visitor’s local calendar date. The banner can be dismissed and expires automatically.": "在首页添加了 2027 年新年多语言问候，根据访客当地日期于 2026 年 12 月 31 日及 2027 年 1 月 1 日显示。横幅可关闭，并会自动失效。"
 }
