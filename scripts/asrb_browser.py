@@ -109,7 +109,7 @@ with sync_playwright() as pw:
         assert page.locator('main a[href="/trails/"]').is_visible()
         page.goto(base+'/corrections/')
         page.wait_for_function(f"window.ALD?.active === '{lang}'")
-        assert page.locator('main h1').inner_text() == {'en':'Updates & Corrections','zh':"更新与更正",'de':"Updates und Korrekturen",'ru':"Обновления и исправления"}[lang]
+        assert page.locator('main h1').inner_text() == {'en':'Updates & Corrections','zh':"更新与更正",'de':"Updates und Korrekturen",'ru':"Обновления и исправления",'fr':'Mises à jour et corrections','es':'Actualizaciones y correcciones'}[lang]
         # The chronological update history also contains this date; check the actual source review.
         assert page.locator('main article time[datetime="2026-12-26"]').count() == 1
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -130,7 +130,7 @@ with sync_playwright() as pw:
         page.wait_for_function(f"window.ALD?.active === '{lang}'")
         page.locator('a[href="/tools/geodesic-explorer/"]').click()
         page.wait_for_function(f"window.ALD?.active === '{lang}' && !!window.ASRBGeodesic")
-        assert page.locator('main h1').inner_text() == {'en':'Geodesic Explorer','zh':'测地线探索器','de':'Geodäten-Explorer','ru':'Исследование геодезических линий'}[lang]
+        assert page.locator('main h1').inner_text() == {'en':'Geodesic Explorer','zh':'测地线探索器','de':'Geodäten-Explorer','ru':'Исследование геодезических линий','fr':'Explorateur géodésique','es':'Explorador geodésico'}[lang]
         assert page.locator('#great-distance').inner_text() != '—'
         assert page.locator('#rhumb-distance').inner_text() != '—'
         dist = page.evaluate("ASRBGeodesic.calculate([35.6762,139.6503],[40.7128,-74.006]).great")
