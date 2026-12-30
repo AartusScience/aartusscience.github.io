@@ -1,0 +1,33 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync('assets/asrb-traffic.js','utf8');
+const key='asrb.analytics.exclude',origin='https://aartusscience.org';
+function run({store=new Map(),url=origin+'/research/',nav={},visibility='visible',prerendering=false,blocked=false,writeBlocked=false}={}){
+ const requests=[],listeners={},elements={},location=new URL(url),history={state:null,replaceState(_s,_t,path){history.replaced=path;}};
+ const document={visibilityState:visibility,prerendering,addEventListener(n,f){listeners[n]=f;},getElementById(id){return elements[id]??=( {hidden:true,disabled:false,addEventListener(n,f){this[n]=f;}} );}};
+ const localStorage={getItem(k){if(blocked)throw Error('blocked');return store.get(k)??null;},setItem(k,v){if(blocked||writeBlocked)throw Error('blocked');store.set(k,v);},removeItem(k){if(blocked||writeBlocked)throw Error('blocked');store.delete(k);}};
+ vm.runInNewContext(code,{location,navigator:nav,document,localStorage,history,URL,URLSearchParams,fetch(url,options){requests.push({url,options});return Promise.resolve();}});
+ return {requests,listeners,document,elements,history,store};
+}
+let r=run();assert.equal(r.requests.length,1);assert.equal(r.requests[0].url,'https://aartusscience.goatcounter.com/count?p=%2Fresearch%2F');assert.equal(r.requests[0].options.credentials,'omit');assert.equal(r.requests[0].options.referrerPolicy,'no-referrer');
+r.listeners.visibilitychange();assert.equal(r.requests.length,1);
+for(const nav of [{webdriver:true},{doNotTrack:'1'},{globalPrivacyControl:true},...['Googlebot','bingbot','GPTBot','HeadlessChrome','Twitterbot','facebookexternalhit','Chrome-Lighthouse','Crawler'].map(userAgent=>({userAgent}))])assert.equal(run({nav}).requests.length,0,JSON.stringify(nav));
+assert.equal(run({url:'http://localhost:8080/'}).requests.length,0);
+assert.equal(run({blocked:true}).requests.length,0);
+assert.equal(run({visibility:'hidden'}).requests.length,0);
+r=run({visibility:'hidden'});r.document.visibilityState='visible';r.listeners.visibilitychange();assert.equal(r.requests.length,1);
+r=run({prerendering:true});assert.equal(r.requests.length,0);r.document.prerendering=false;r.listeners.prerenderingchange();assert.equal(r.requests.length,1);
+const store=new Map();
+r=run({store,url:origin+'/?asrb-traffic=off#archive'});assert.equal(r.requests.length,0);assert.equal(store.get(key),'1');
+assert.equal(run({store,url:origin+'/research/'}).requests.length,0);
+assert.equal(run({store:new Map(),url:origin+'/?asrb-traffic=off',writeBlocked:true}).requests.length,0);
+r=run({store,url:origin+'/privacy/'});assert.equal(r.requests.length,0);assert.equal(r.elements['analytics-off-status'].hidden,false);assert.equal(r.elements['analytics-off'].disabled,true);
+r.elements['analytics-on'].click();assert.equal(store.has(key),false);assert.equal(r.elements['analytics-on-status'].hidden,false);assert.equal(run({store}).requests.length,1);
+r.elements['analytics-off'].click();assert.equal(store.get(key),'1');assert.equal(r.elements['analytics-off-status'].hidden,false);assert.equal(run({store}).requests.length,0);
+r=run({store:new Map(),url:origin+'/privacy/?asrb-traffic=off#traffic-exclusion'});assert.equal(r.requests.length,0);assert.equal(r.elements['analytics-off-status'].hidden,false);assert.equal(r.history.replaced,'/privacy/#traffic-exclusion');assert.equal(r.store.get(key),'1');
+r=run({url:origin+'/privacy/?asrb-traffic=off',writeBlocked:true});assert.equal(r.elements['analytics-failed-status'].hidden,false);assert.equal(r.history.replaced,undefined);assert.equal(r.requests.length,0);
+r=run({url:origin+'/privacy/',blocked:true});assert.equal(r.elements['analytics-unavailable-status'].hidden,false);
+r=run({url:origin+'/privacy/',nav:{doNotTrack:'1'}});assert.equal(r.elements['analytics-automatic-status'].hidden,false);assert.equal(r.requests.length,0);
+r=run({visibility:'hidden',store:new Map()});r.store.set(key,'1');r.document.visibilityState='visible';r.listeners.visibilitychange();assert.equal(r.requests.length,0);
+assert.equal(run({url:origin+'/research/?any=ignored#ignored'}).requests[0].url,'https://aartusscience.goatcounter.com/count?p=%2Fresearch%2F');
+console.log('Traffic exclusion, persistence, privacy controls, bot checks, and legitimate request tests passed (no network requests).');

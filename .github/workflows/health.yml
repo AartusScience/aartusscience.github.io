@@ -38,6 +38,8 @@ jobs:
             git diff --cached --stat
             echo "changed=yes" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verify traffic exclusion without sending analytics
+        run: node scripts/test_traffic.js
       - name: Check local pages and archive
         run: python3 scripts/asrb_health.py
       - name: Check production and Daily Five
